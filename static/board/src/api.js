@@ -62,7 +62,8 @@ export async function closeCase(payload) {
   return invoke('closeCase', payload);
 }
 
-// In the preview, ?fresh=1 starts with no investigation so the "Run Argus" flow can be shown.
+// In the preview, ?fresh=1 starts with no investigation so the "Run Argus" flow can be shown,
+// and ?fail=1 makes runs fail.
 let mockInv = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fresh') ? null : mockInvestigation;
 let mockRunningSince = null;
 
@@ -92,7 +93,10 @@ export async function getInvestigation(issueKey) {
       running = mockRun();
       if (!running) {
         mockRunningSince = null;
-        mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
+        // ?fail=1 makes preview runs fail, like a run whose model or Jira call errors: nothing new is stored.
+        if (!new URLSearchParams(window.location.search).has('fail')) {
+          mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
+        }
       }
     }
     return { investigation: mockInv && structuredClone(mockInv), running: running && structuredClone(running) };

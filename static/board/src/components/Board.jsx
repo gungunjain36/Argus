@@ -92,6 +92,8 @@ function BoardInner({ caseData, onToast }) {
   const merged = useRef(null);
   const wasRunning = useRef(false);
   const shownStep = useRef(0);
+  const runBaseline = useRef(null); // finishedAt of the investigation on file when the current run started
+  const finishedTimer = useRef(null);
   const shake = useAnimationControls();
 
   // Argus on Watch: load the latest investigation, and poll while one is running, fast enough to watch it work.
@@ -194,16 +196,29 @@ function BoardInner({ caseData, onToast }) {
     }
   }, [running, nodes.length, pinAgentCards, flow]);
 
-  // The run just ended: show the conclusion on the board.
+  // The run just ended: show the conclusion on the board, or say plainly that it didn't finish.
   useEffect(() => {
     if (running) {
-      wasRunning.current = true;
-      return undefined;
+      if (!wasRunning.current) {
+        wasRunning.current = true;
+        // Remember which investigation was on file when this run started, to tell a new result from an old one.
+        runBaseline.current = inv ? inv.finishedAt : null;
+      }
+      return;
     }
-    if (!wasRunning.current) return undefined;
+    if (!wasRunning.current) return;
     wasRunning.current = false;
     shownStep.current = 0;
-    if (!inv) return undefined;
+    if (!inv || inv.finishedAt === runBaseline.current) {
+      // The run ended without storing a new investigation: it failed.
+      setFocus(null);
+      onToast(
+        inv
+          ? "Argus couldn't finish this investigation. The findings below are from the previous one. Try again in a minute."
+          : "Argus couldn't finish this investigation. The board and the rule hunches still work. Try again in a minute."
+      );
+      return;
+    }
     const top = inv.theories[0];
     setJustFinished({ text: top ? top.text : inv.summary, count: inv.theories.length });
     if (top) {
@@ -213,9 +228,12 @@ function BoardInner({ caseData, onToast }) {
     }
     const n = inv.theories.length;
     onToast(`Argus finished: ${n} ${n === 1 ? 'theory' : 'theories'}, with evidence. See the notebook.`);
-    const t = setTimeout(() => setJustFinished(null), 8000);
-    return () => clearTimeout(t);
+    // Not tied to this effect's cleanup: confirming a theory changes `inv` and would cancel the timer.
+    clearTimeout(finishedTimer.current);
+    finishedTimer.current = setTimeout(() => setJustFinished(null), 8000);
   }, [running, inv, flow, onToast]);
+
+  useEffect(() => () => clearTimeout(finishedTimer.current), []);
 
   const focusIds = focus ? focus.ids : null;
   const allNodes = useMemo(() => nodes.map((n) => n.data.node), [nodes]);
