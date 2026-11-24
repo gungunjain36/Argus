@@ -65,7 +65,7 @@ function initials(name) {
 }
 
 const AVATAR_COLORS = ['blue', 'green', 'purple', 'teal', 'orange', 'magenta', 'lime', 'yellow'];
-function colorFor(id) {
+export function colorFor(id) {
   let h = 0;
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
