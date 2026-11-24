@@ -71,7 +71,8 @@ npm run dev:ui
 ```
 
 The preview runs at http://localhost:5173 with mock data. Views: `?view=board`, `?view=teaser`, `?view=archive`,
-and `?view=board&fresh=1` to start without an investigation and try **Run Argus on this case**.
+`?view=board&fresh=1` to start without an investigation and try **Run Argus on this case**, and add `&fail=1` to
+see how a failed run is reported.
 
 ## Get it running on Jira
 
