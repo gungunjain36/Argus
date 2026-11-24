@@ -60,7 +60,7 @@ scripts/make-mock.js       Regenerates the UI's preview data (runs the real harn
 scripts/seed-demo.js       Seeds a Jira project and Confluence space with the demo story
 ```
 
-## Develop
+## Run it locally (no Jira needed)
 
 ```bash
 npm install
@@ -70,36 +70,93 @@ npm run mock
 npm run dev:ui
 ```
 
-The preview runs at http://localhost:5173 with mock data, no Jira needed. Views: `?view=board`, `?view=teaser`,
-`?view=archive`, and `?view=board&fresh=1` to start without an investigation and try **Run Argus on this case**.
+The preview runs at http://localhost:5173 with mock data. Views: `?view=board`, `?view=teaser`, `?view=archive`,
+and `?view=board&fresh=1` to start without an investigation and try **Run Argus on this case**.
 
-## Deploy
+## Get it running on Jira
+
+### 1. One-time setup
+
+- Node.js 22 (the app runs on Forge's Node 22 runtime)
+- A free Atlassian developer site with Jira and Confluence: https://go.atlassian.com/cloud-dev
+  (use a test site, not a work site: Argus creates issues and comments)
+- An Atlassian API token: https://id.atlassian.com/manage-profile/security/api-tokens
+- The Forge CLI:
+
+```bash
+npm install -g @forge/cli
+```
+
+### 2. Install the code
+
+```bash
+git clone https://github.com/gungunjain36/Argus.git
+cd Argus
+npm install
+npm --prefix static/board install
+```
+
+### 3. Register and deploy
 
 ```bash
 forge login
 forge register
+forge lint
 npm run build:ui
 forge deploy
 forge install --site <your-site>.atlassian.net --product jira
+forge install --site <your-site>.atlassian.net --product confluence
 ```
 
-Forge LLMs must be available to the app for the agent to use a model. Without it, Argus still works and uses its
-rule-based theories.
+`forge register` replaces the placeholder app id in `manifest.yml`. Commit that change: every deploy needs it.
+Installing on Confluence lets Argus read pages.
 
-## Demo data
+### 4. Check the two optional platform features
 
-Create a Jira project (and optionally a Confluence space), then run this from your machine:
+- **Forge LLMs** (preview) powers Argus on Watch. If deploy or install complains about the `llm` module or
+  "model not allowed", Forge LLMs is not available to the app yet. Argus still works without it, using its
+  rule-based theories.
+- **Rovo** powers the Argus Detective chat. If your site has no Rovo button, the board and the background agent
+  still work; only the chat is missing.
+
+### 5. Load the demo story
+
+In Jira, create a project with the key `PAY`. In Confluence, create a space with the key `PAY`. Then:
 
 ```bash
-ATLASSIAN_SITE=<your-site>.atlassian.net ATLASSIAN_EMAIL=<you> ATLASSIAN_API_TOKEN=<token> JIRA_PROJECT=PAY CONFLUENCE_SPACE=PAY npm run seed
+ATLASSIAN_SITE=<your-site>.atlassian.net ATLASSIAN_EMAIL=<your-email> ATLASSIAN_API_TOKEN=<your-token> JIRA_PROJECT=PAY CONFLUENCE_SPACE=PAY npm run seed
 ```
 
-Add `-- --dry-run` to see the plan first. The last step reopens the main issue, so Argus on Watch investigates it.
+Add `-- --dry-run` to see the plan first. The last step reopens the main issue. Within 3 to 5 minutes, open that
+issue: the Argus panel should say "Argus investigated".
+
+### 6. Troubleshooting
+
+```bash
+forge logs
+```
+
+Shows what the triggers, the queue consumer and the agent did. `forge tunnel` runs the functions locally while you
+click around the site.
 
 ## Known limits
 
 - Background investigations run as the app, so findings can mention issues or pages that a given viewer can't open.
 - Bitbucket pull requests are read as links; their diffs and comments are not read yet.
+
+## Contributing
+
+Branches are named by type and purpose, from `main`:
+
+| Prefix | For | Example |
+|---|---|---|
+| `feat/` | New features | `feat/bitbucket-evidence` |
+| `fix/` | Bug fixes | `fix/forge-llm-model-name` |
+| `chore/` | Upkeep: dependencies, config, tooling | `chore/update-forge-cli` |
+| `docs/` | Documentation only | `docs/demo-video-script` |
+| `test/` | Tests only | `test/seed-script-errors` |
+
+Keep names short, lowercase and hyphenated. Open a pull request into `main`, and run `npm test` before you push.
 
 ## License
 
