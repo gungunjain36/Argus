@@ -526,3 +526,32 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .live-badge i, .live-dot, .lamp.is-searching { animation: none; }
 }
+
+/* a pull request, read in the drawer */
+.drawer.is-wide { width: min(460px, calc(100% - 44px)); max-height: calc(100% - 44px); overflow-y: auto; }
+.pr-read { margin-top: 10px; font-size: 12.5px; }
+.pr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); }
+.pr-state { padding: 1px 7px; border-radius: 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fff; background: #5e6c84; }
+.pr-state.pr-merged { background: #6a3fb5; }
+.pr-state.pr-open { background: #2e7d32; }
+.pr-state.pr-declined, .pr-state.pr-closed { background: var(--stamp); }
+.pr-branch { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+.pr-section { margin: 10px 0 4px; font-weight: 600; }
+.pr-files, .pr-comments { list-style: none; margin: 0; padding: 0; }
+.pr-file { display: flex; gap: 8px; padding: 2px 0; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+.pr-file.is-removed .pr-path { text-decoration: line-through; color: var(--ink-faint); }
+.pr-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plus { color: #2e7d32; }
+.minus { color: var(--stamp); }
+.pr-comments li { padding: 6px 0; border-top: 1px dashed rgba(0, 0, 0, 0.15); line-height: 17px; }
+.pr-comments q { display: block; margin-top: 2px; color: var(--ink); quotes: '\201C' '\201D'; }
+.pr-where { color: var(--ink-faint); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.pr-error { color: var(--stamp); margin-top: 8px; }
+
+/* permission safety */
+.findings-redacted { margin: 4px 0 8px; padding: 6px 9px; font-size: 12px; color: var(--ink-soft); background: rgba(0, 0, 0, 0.05); border-radius: 3px; }
+.ev-chip.is-restricted { cursor: default; opacity: 0.7; font-style: italic; }
+.card.is-restricted { filter: grayscale(1); opacity: 0.75; }
+
+.evidence-list q.is-restricted { font-style: normal; color: var(--ink-faint); }
+.evidence-list q.is-restricted::before { content: '🔒 '; }

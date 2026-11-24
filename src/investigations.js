@@ -36,7 +36,7 @@ async function markQueued(store, issueKey, trigger) {
  * Opens the case, runs the agent, stores the result.
  * deps: { client, store, llm, listArchive? , maxSteps? }
  */
-async function runInvestigation({ client, store, llm, listArchive, maxSteps }, issueKey, trigger = 'manual') {
+async function runInvestigation({ client, store, llm, listArchive, readPr, maxSteps }, issueKey, trigger = 'manual') {
   const key = cases.normalizeKey(issueKey);
   const at = new Date().toISOString();
   await store.set(`run:${key}`, { state: 'running', phase: 'opening', trigger, at, steps: [] });
@@ -52,7 +52,7 @@ async function runInvestigation({ client, store, llm, listArchive, maxSteps }, i
         addedNodes,
         addedEdges,
       });
-    const inv = await investigate({ board, llm, deps: { client, listArchive }, trigger, maxSteps, onProgress });
+    const inv = await investigate({ board, llm, deps: { client, listArchive, readPr }, trigger, maxSteps, onProgress });
     const previous = await store.get(`inv:${key}`);
     inv.runs = ((previous && previous.runs) || 0) + 1;
     await store.set(`inv:${key}`, inv);

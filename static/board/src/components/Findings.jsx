@@ -84,6 +84,11 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
       </div>
       {running && <LiveRun running={running} />}
       <p className="findings-summary">{inv.summary}</p>
+      {inv.redacted > 0 && (
+        <p className="findings-redacted">
+          🔒 {inv.redacted} item{inv.redacted === 1 ? '' : 's'} Argus used {inv.redacted === 1 ? 'is' : 'are'} restricted for you, so {inv.redacted === 1 ? 'it is' : 'they are'} hidden here.
+        </p>
+      )}
 
       <ol className="theories agent-theories">
         {inv.theories.map((t) => (
@@ -101,10 +106,15 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
             <ul className="evidence-list">
               {t.evidence.map((e, i) => (
                 <li key={i}>
-                  <button className="ev-chip" onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
-                    {label(e.card)}
-                  </button>
+                  {e.restricted ? (
+                    <span className="ev-chip is-restricted" title="You don't have access to this">🔒 restricted</span>
+                  ) : (
+                    <button className="ev-chip" onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
+                      {label(e.card)}
+                    </button>
+                  )}
                   {e.quote && <q>{e.quote}</q>}
+                  {e.quoteRestricted && <q className="is-restricted">quoted from something you can’t open</q>}
                 </li>
               ))}
             </ul>

@@ -127,6 +127,36 @@ export async function markTheory(issueKey, theoryId, status) {
   return invoke('markTheory', { issueKey, theoryId, status });
 }
 
+const MOCK_PR = {
+  host: 'bitbucket',
+  repo: 'acme/payments',
+  id: 482,
+  title: 'Drop legacy retry wrapper',
+  state: 'merged',
+  author: 'Marco Silva',
+  from: 'chore/drop-retry',
+  to: 'main',
+  updated: '2026-11-18T10:00:00Z',
+  totals: { files: 3, added: 6, removed: 151 },
+  files: [
+    { path: 'payments/retry_wrapper.py', status: 'removed', added: 0, removed: 120 },
+    { path: 'payments/client.py', status: 'modified', added: 4, removed: 18 },
+    { path: 'payments/tests/test_retry.py', status: 'removed', added: 0, removed: 13 },
+  ],
+  comments: [
+    { author: 'Lena Park', path: 'payments/client.py', line: 42, text: 'Is SDK v5 live yet? Without the wrapper a slow gateway hits checkout directly.' },
+    { author: 'Marco Silva', path: null, line: null, text: 'v5 is close, merging now. We can revert if anything breaks.' },
+  ],
+};
+
+/** What a linked pull request changed and what reviewers said. Returns { pr } or { error }. */
+/** Reads a pull request linked from `issueKey` (the backend checks the link is really there, as this viewer). */
+export async function readPullRequest(url, issueKey) {
+  if (!inForge) return (await wait(500), { pr: structuredClone(MOCK_PR) });
+  const { invoke } = await bridge();
+  return invoke('readPullRequest', { url, issueKey });
+}
+
 export async function listArchive() {
   if (!inForge) return (await wait(300), structuredClone(mockArchive));
   const { invoke } = await bridge();

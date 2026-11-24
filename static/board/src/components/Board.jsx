@@ -22,7 +22,7 @@ const LEGEND = [
 function toFlowNode({ node, x, y, order }, baseDelay = 0.15) {
   return {
     id: node.id,
-    type: node.kind,
+    type: node.restricted ? 'restricted' : node.kind,
     position: { x, y },
     data: { node, rot: node.kind === 'victim' ? -1.2 : rotationFor(node.id), delay: baseDelay + order * 0.07 },
   };
@@ -386,8 +386,9 @@ function BoardInner({ caseData, onToast }) {
   };
 
   const labelOf = (id) => {
-    const n = allNodes.find((x) => x.id === id) || (inv && (inv.addedNodes || []).find((x) => x.id === id));
-    if (!n) return id;
+    const n =
+      allNodes.find((x) => x.id === id) || (inv && ((inv.addedNodes || []).find((x) => x.id === id) || (inv.cards && inv.cards[id])));
+    if (!n) return 'an item on the board'; // never the raw id: it can carry a restricted issue key
     if (n.kind === 'victim') return n.key;
     return n.key || (n.title.length > 34 ? `${n.title.slice(0, 32)}…` : n.title);
   };
@@ -498,6 +499,7 @@ function BoardInner({ caseData, onToast }) {
             <LeadDrawer
               key={selected.id}
               node={selected}
+              caseNumber={caseData.caseNumber}
               following={following === selected.id}
               followed={followed.has(selected.id)}
               onClose={() => setSelectedId(null)}

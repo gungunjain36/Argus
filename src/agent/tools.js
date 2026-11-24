@@ -6,6 +6,7 @@
 const atl = require('../atlassian');
 const { adfToText, priorNode, extractKeywords } = require('../evidence');
 const { followLead } = require('../cases');
+const { parsePrUrl, prText } = require('../pullrequests');
 
 const MAX_OBSERVATION = 3500;
 
@@ -42,6 +43,16 @@ const TOOL_SPECS = [
     parameters: {
       type: 'object',
       properties: { card_id: { type: 'string', description: 'The card id of a page, e.g. page-901' } },
+      required: ['card_id'],
+    },
+  },
+  {
+    name: 'read_pull_request',
+    description:
+      'Read a pull request that is on the board (Bitbucket or GitHub): its description, the files it changed with line counts, and the review comments. Use it when a code change could explain the case.',
+    parameters: {
+      type: 'object',
+      properties: { card_id: { type: 'string', description: 'The card id of a pull request, e.g. link-10001' } },
       required: ['card_id'],
     },
   },
@@ -242,6 +253,23 @@ const HANDLERS = {
     const text = `${page.title}\n\n${page.text}`;
     ws.remember(card.id, text);
     return { text: clip(text), cards: [card.id], note: `Read "${page.title}"` };
+  },
+
+  async read_pull_request(ws, { card_id }) {
+    const card = ws.node(card_id);
+    if (!card || card.kind !== 'evidence' || !parsePrUrl(card.url)) {
+      return { error: `${card_id} is not a Bitbucket or GitHub pull request card on the board.` };
+    }
+    if (!ws.deps.readPr) return { error: 'Reading pull requests is not available here.' };
+    const pr = await ws.deps.readPr(card.url);
+    const text = prText(pr);
+    ws.remember(card.id, text);
+    const t = pr.totals || { files: pr.files.length, added: 0, removed: 0 };
+    return {
+      text: clip(text),
+      cards: [card.id],
+      note: `Read PR #${pr.id}: ${t.files} file${t.files === 1 ? '' : 's'} changed, ${pr.comments.length} review comment${pr.comments.length === 1 ? '' : 's'}`,
+    };
   },
 
   async search_history(ws, { keywords }) {
