@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { Icon, Lozenge, Spinner } from './ui.jsx';
 
-const TRIGGER = { reopened: 'after it was reopened', stalled: 'because it went quiet', manual: 'on request' };
-const MODE = { agent: null, 'agent+rules': 'partly from rules', rules: 'rules only, no AI model on this site' };
+const TRIGGER = { reopened: 'After a reopen', stalled: 'Gone quiet', manual: 'On request' };
+const MODE = { agent: null, 'agent+rules': 'Partly from rules', rules: 'Rules only: no AI model on this site' };
 
 export function ago(iso) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
@@ -27,29 +28,24 @@ function LiveRun({ running }) {
   return (
     <div className="live-run" aria-live="polite">
       <div className="live-run-head">
-        <span className="live-dot" aria-hidden="true" /> Argus is investigating
+        <Lozenge appearance="inprogress" bold>Investigating</Lozenge>
         <span className="live-run-count">{steps.length ? `${steps.length} step${steps.length === 1 ? '' : 's'}` : ''}</span>
       </div>
       <ol className="live-steps">
         <AnimatePresence initial={false}>
           {steps.map((st) => (
-            <motion.li
-              key={st.n}
-              className={st.error ? 'is-wall' : ''}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-            >
-              <span className="tick" aria-hidden="true">{st.error ? '✕' : '✓'}</span>
-              {st.note}
+            <motion.li key={st.n} className={st.error ? 'is-wall' : ''} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+              <Icon name={st.error ? 'cross' : 'check'} size={14} className="tick" />
+              <span>{st.note}</span>
             </motion.li>
           ))}
         </AnimatePresence>
         <li className="is-now">
-          <span className="spinner-lamp" aria-hidden="true" />
-          {checking ? NOW_DOING.checking : NOW_DOING[running.phase || running.state] || NOW_DOING.reading}
+          <Spinner size={14} />
+          <span>{checking ? NOW_DOING.checking : NOW_DOING[running.phase || running.state] || NOW_DOING.reading}</span>
         </li>
       </ol>
-      <p className="live-run-hint">Watch the board: Argus lights up each card as it reads it.</p>
+      <p className="hint">Watch the board: Argus lights up each card as it reads it.</p>
     </div>
   );
 }
@@ -59,13 +55,17 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
   if (!inv) {
     return (
       <section className="findings findings-empty">
-        <h2>Argus on Watch</h2>
+        <div className="findings-head">
+          <h3><Icon name="sparkle" /> Argus on Watch</h3>
+        </div>
         {running ? (
           <LiveRun running={running} />
         ) : (
           <>
-            <p className="empty">Argus investigates reopened and stalled issues on its own. This one hasn't been investigated yet.</p>
-            <button className="btn btn-ink btn-sm" onClick={onRun}>Run Argus on this case</button>
+            <p className="empty">Argus investigates reopened and stalled issues on its own. It hasn't looked at this one yet.</p>
+            <button className="btn btn-default" onClick={onRun}>
+              <Icon name="sparkle" /> Run Argus on this case
+            </button>
           </>
         )}
       </section>
@@ -76,60 +76,70 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
   return (
     <section className="findings">
       <div className="findings-head">
-        <h2>Argus investigated</h2>
+        <h3><Icon name="sparkle" /> Argus investigated</h3>
         <span className="findings-meta">
           {TRIGGER[inv.trigger] || inv.trigger} · {ago(inv.finishedAt)} · {readSteps} steps
-          {MODE[inv.mode] ? ` · ${MODE[inv.mode]}` : ''}
         </span>
       </div>
+      {MODE[inv.mode] && <Lozenge appearance="moved">{MODE[inv.mode]}</Lozenge>}
       {running && <LiveRun running={running} />}
       <p className="findings-summary">{inv.summary}</p>
       {inv.redacted > 0 && (
-        <p className="findings-redacted">
-          🔒 {inv.redacted} item{inv.redacted === 1 ? '' : 's'} Argus used {inv.redacted === 1 ? 'is' : 'are'} restricted for you, so {inv.redacted === 1 ? 'it is' : 'they are'} hidden here.
-        </p>
+        <div className="section-message tone-warning">
+          <Icon name="lock" />
+          <span>
+            {inv.redacted} item{inv.redacted === 1 ? '' : 's'} Argus used {inv.redacted === 1 ? 'is' : 'are'} restricted for you, so {inv.redacted === 1 ? 'it is' : 'they are'} hidden here.
+          </span>
+        </div>
       )}
 
       <ol className="theories agent-theories">
         {inv.theories.map((t) => (
-          <motion.li
-            key={t.id}
-            layout
-            className={`theory ${pinnedId === t.id ? 'is-pinned' : ''} ${t.status ? `is-${t.status}` : ''}`}
-          >
-            {t.status && <span className={`verdict-mark mark-${t.status}`}>{t.status === 'confirmed' ? 'Confirmed' : 'Ruled out'}</span>}
+          <motion.li key={t.id} layout className={`theory ${pinnedId === t.id ? 'is-pinned' : ''} ${t.status ? `is-${t.status}` : ''}`}>
+            <span className="theory-rank" aria-hidden="true">{t.rank}</span>
+            {t.status && (
+              <Lozenge appearance={t.status === 'confirmed' ? 'success' : 'removed'} bold className="theory-status">
+                {t.status === 'confirmed' ? 'Confirmed' : 'Ruled out'}
+              </Lozenge>
+            )}
             <div className="theory-text">{t.text}</div>
             <div className="confidence" aria-label={`Confidence ${t.confidence} percent`}>
-              <span style={{ width: `${t.confidence}%` }} />
-              <em>{t.confidence}%</em>
+              <span className="confidence-bar"><span style={{ width: `${t.confidence}%` }} /></span>
+              <span className="confidence-num">{t.confidence}%</span>
             </div>
             <ul className="evidence-list">
               {t.evidence.map((e, i) => (
                 <li key={i}>
                   {e.restricted ? (
-                    <span className="ev-chip is-restricted" title="You don't have access to this">🔒 restricted</span>
+                    <span className="ev-chip is-restricted" title="You don't have access to this">
+                      <Icon name="lock" size={12} /> Restricted
+                    </span>
                   ) : (
-                    <button className="ev-chip" onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
+                    <button className={`ev-chip ${focusId === `${t.id}-${i}` ? 'is-on' : ''}`} onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
                       {label(e.card)}
                     </button>
                   )}
                   {e.quote && <q>{e.quote}</q>}
-                  {e.quoteRestricted && <q className="is-restricted">quoted from something you can’t open</q>}
+                  {e.quoteRestricted && (
+                    <q className="is-restricted">
+                      <Icon name="lock" size={12} /> Quoted from something you can’t open
+                    </q>
+                  )}
                 </li>
               ))}
             </ul>
             <div className="theory-actions">
-              <button className="link-btn" onClick={() => onFocus(t.id, t.evidence.map((e) => e.card))}>Show me</button>
+              <button className="btn btn-subtle btn-compact" onClick={() => onFocus(t.id, t.evidence.map((e) => e.card))}>Show me</button>
               {!closed && (
                 <>
-                  <button className="link-btn" onClick={() => onMark(t.id, t.status === 'confirmed' ? null : 'confirmed')} aria-pressed={t.status === 'confirmed'}>
-                    {t.status === 'confirmed' ? 'Undo' : 'Confirm'}
+                  <button className={`btn btn-subtle btn-compact ${t.status === 'confirmed' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'confirmed' ? null : 'confirmed')} aria-pressed={t.status === 'confirmed'}>
+                    <Icon name="check" size={14} /> {t.status === 'confirmed' ? 'Undo' : 'Confirm'}
                   </button>
-                  <button className="link-btn" onClick={() => onMark(t.id, t.status === 'ruled-out' ? null : 'ruled-out')} aria-pressed={t.status === 'ruled-out'}>
-                    {t.status === 'ruled-out' ? 'Undo' : 'Rule out'}
+                  <button className={`btn btn-subtle btn-compact ${t.status === 'ruled-out' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'ruled-out' ? null : 'ruled-out')} aria-pressed={t.status === 'ruled-out'}>
+                    <Icon name="cross" size={14} /> {t.status === 'ruled-out' ? 'Undo' : 'Rule out'}
                   </button>
-                  <button className="link-btn" onClick={() => onPin(pinnedId === t.id ? null : t.id)} aria-pressed={pinnedId === t.id}>
-                    {pinnedId === t.id ? '📌 Pinned' : 'Pin as verdict'}
+                  <button className={`btn btn-subtle btn-compact ${pinnedId === t.id ? 'is-on' : ''}`} onClick={() => onPin(pinnedId === t.id ? null : t.id)} aria-pressed={pinnedId === t.id}>
+                    <Icon name="pin" size={14} /> {pinnedId === t.id ? 'Pinned' : 'Pin as verdict'}
                   </button>
                 </>
               )}
@@ -139,22 +149,31 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
       </ol>
 
       {inv.nextStep && (
-        <div className="next-step">
-          <span className="next-label">Next step</span>
-          {inv.nextStep.text}
-          {inv.nextStep.owner && (
-            <button className="ev-chip" onClick={() => onFocus('next-owner', [inv.nextStep.owner])}>
-              → {label(inv.nextStep.owner)}
-            </button>
-          )}
+        <div className="section-message tone-information next-step">
+          <Icon name="info" />
+          <div>
+            <div className="section-message-title">Next step</div>
+            {inv.nextStep.text}
+            {inv.nextStep.owner && (
+              <div>
+                <button className="ev-chip" onClick={() => onFocus('next-owner', [inv.nextStep.owner])}>
+                  Owner: {label(inv.nextStep.owner)}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       <div className="findings-actions">
-        <button className="link-btn" onClick={onReplay} disabled={replaying}>
-          {replaying ? 'Replaying…' : '▶ Replay the trail'}
+        <button className="btn btn-subtle btn-compact" onClick={onReplay} disabled={replaying}>
+          <Icon name="play" size={14} /> {replaying ? 'Replaying…' : 'Replay the trail'}
         </button>
-        {!running && !closed && <button className="link-btn" onClick={onRun}>Investigate again</button>}
+        {!running && !closed && (
+          <button className="btn btn-subtle btn-compact" onClick={onRun}>
+            <Icon name="refresh" size={14} /> Investigate again
+          </button>
+        )}
       </div>
     </section>
   );

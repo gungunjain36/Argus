@@ -1,40 +1,35 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Typewriter from './Typewriter.jsx';
+import { Icon, Lozenge } from './ui.jsx';
 
-/** The right-hand panel: the detective's opening line, clues, ranked theories, and the big buttons. */
+/** The right-hand panel: Argus's findings, the clues, rule-based theories, and the main actions. */
 export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, onAsk, onClose, extraNotes, closed, findings, hasFindings }) {
   const notes = [...(extraNotes || []), ...caseData.notes];
   return (
     <aside className="notebook" aria-label="Detective's notebook">
-      <div className="notebook-paper">
+      <div className="notebook-scroll">
         <header className="notebook-head">
           <span className="notebook-label">Detective's notebook</span>
           <span className="notebook-case">Case № {caseData.caseNumber}</span>
         </header>
-
         <Typewriter key={caseData.opening} className="opening" text={`“${caseData.opening}”`} />
 
         {findings}
 
-        <section>
-          <h2>Clues</h2>
+        <section className="panel-section">
+          <h3>Clues</h3>
           {notes.length === 0 && <p className="empty">Nothing suspicious yet. Pull a thread on the board.</p>}
           <ul className="clues">
             <AnimatePresence initial={false}>
               {notes.map((n, i) => (
-                <motion.li
-                  key={n.id + i}
-                  initial={{ opacity: 0, x: 16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.4 + i * 0.08 }}
-                >
+                <motion.li key={n.id + i} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.04 }}>
                   <button
                     className={`clue ${focusId === n.id ? 'is-active' : ''}`}
                     onClick={() => onFocus(focusId === n.id ? null : n.id, n.focus)}
                     aria-pressed={focusId === n.id}
                   >
-                    <span className="clue-mark" aria-hidden="true">⌕</span>
-                    {n.clue}
+                    <Icon name="search" size={14} className="clue-icon" />
+                    <span>{n.clue}</span>
                   </button>
                 </motion.li>
               ))}
@@ -42,22 +37,26 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
           </ul>
         </section>
 
-        <section>
-          <h2 className="rule-heading">{hasFindings ? 'Rule hunches' : 'Theories'} {hasFindings && <small>from patterns, no AI</small>}</h2>
+        <section className="panel-section">
+          <h3 className="rule-heading">
+            {hasFindings ? 'Rule hunches' : 'Theories'}
+            {hasFindings && <Lozenge>From patterns, no AI</Lozenge>}
+          </h3>
           {caseData.theories.length === 0 && <p className="empty">No theory yet. Ask the Detective.</p>}
           <ol className="theories">
-            {caseData.theories.map((t) => (
+            {caseData.theories.map((t, i) => (
               <li key={t.id} className={`theory ${pinnedId === t.id ? 'is-pinned' : ''}`}>
+                <span className="theory-rank" aria-hidden="true">{i + 1}</span>
                 <div className="theory-text">{t.text}</div>
                 <div className="confidence" aria-label={`Confidence ${t.confidence} percent`}>
-                  <span style={{ width: `${t.confidence}%` }} />
-                  <em>{t.confidence}%</em>
+                  <span className="confidence-bar"><span style={{ width: `${t.confidence}%` }} /></span>
+                  <span className="confidence-num">{t.confidence}%</span>
                 </div>
-                <div className="theory-because">because {t.because.charAt(0).toLowerCase() + t.because.slice(1)}</div>
+                <div className="theory-because">Because {t.because.charAt(0).toLowerCase() + t.because.slice(1)}</div>
                 <div className="theory-actions">
-                  <button className="link-btn" onClick={() => onFocus(t.id, t.focus)}>Show me</button>
-                  <button className="link-btn" onClick={() => onPin(pinnedId === t.id ? null : t.id)} aria-pressed={pinnedId === t.id}>
-                    {pinnedId === t.id ? '📌 Pinned' : 'Pin as verdict'}
+                  <button className="btn btn-subtle btn-compact" onClick={() => onFocus(t.id, t.focus)}>Show me</button>
+                  <button className={`btn btn-subtle btn-compact ${pinnedId === t.id ? 'is-on' : ''}`} onClick={() => onPin(pinnedId === t.id ? null : t.id)} aria-pressed={pinnedId === t.id}>
+                    <Icon name="pin" size={14} /> {pinnedId === t.id ? 'Pinned' : 'Pin as verdict'}
                   </button>
                 </div>
               </li>
@@ -67,10 +66,10 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
       </div>
 
       <footer className="notebook-actions">
-        <button className="btn btn-ink" onClick={onAsk}>
-          <span aria-hidden="true">🕵️</span> Ask the Detective
+        <button className="btn btn-default" onClick={onAsk}>
+          <Icon name="chat" /> Ask the Detective
         </button>
-        <button className="btn btn-red" onClick={onClose} disabled={!!closed}>
+        <button className="btn btn-danger" onClick={onClose} disabled={!!closed}>
           {closed ? 'Case closed' : 'Close the case'}
         </button>
       </footer>

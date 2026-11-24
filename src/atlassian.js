@@ -60,7 +60,7 @@ async function findPriors(client, { projectKey, issueKey, keywords, max = 6 }) {
       body: JSON.stringify({
         jql,
         maxResults: max,
-        fields: ['summary', 'status', 'resolutiondate', 'components', 'assignee'],
+        fields: ['summary', 'status', 'resolutiondate', 'components', 'assignee', 'issuetype'],
       }),
     });
     return (await json(res, 'search priors')).issues || [];

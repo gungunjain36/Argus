@@ -8,7 +8,7 @@ const SECTORS = {
   witness: [118, 160],   // bottom-left
 };
 
-const SIZE = { victim: [300, 210], suspect: [168, 200], prior: [210, 125], default: [210, 112] };
+const SIZE = { victim: [300, 175], suspect: [180, 204], prior: [230, 148], default: [230, 114] };
 const GAP = 22;
 
 const sizeOf = (kind) => SIZE[kind] || SIZE.default;
@@ -109,8 +109,8 @@ export function layoutCase(nodes) {
  * `existing` is [{ node, x, y }] for cards already on the board, which the new cards steer around.
  */
 export function layoutLead(fromPos, newNodes, existing = []) {
-  const cx = fromPos.x + 105;
-  const cy = fromPos.y + 65;
+  const cx = fromPos.x + 115;
+  const cy = fromPos.y + 63;
   const base = Math.atan2(cy, cx); // away from the board's center
   const spread = Math.min(2.3, 0.75 * newNodes.length);
   const fanned = newNodes.map((n, i) => {
@@ -119,8 +119,8 @@ export function layoutLead(fromPos, newNodes, existing = []) {
     const reach = 1 + (i % 2) * 0.28; // stagger alternate cards outward so they don't stack
     return {
       node: n,
-      x: cx + Math.cos(ang) * 340 * reach - 105 + jitter(n.id, 12),
-      y: cy + Math.sin(ang) * 250 * reach - 65 + jitter(`y${n.id}`, 10),
+      x: cx + Math.cos(ang) * 360 * reach - 115 + jitter(n.id, 12),
+      y: cy + Math.sin(ang) * 250 * reach - 63 + jitter(`y${n.id}`, 10),
       order: i,
     };
   });

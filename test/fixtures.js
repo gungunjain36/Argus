@@ -35,11 +35,11 @@ const issue = {
     issuelinks: [
       {
         type: { name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
-        inwardIssue: { key: 'DEV-88', fields: { summary: 'Upgrade gateway SDK to v5', status: status('To Do', 'new') } },
+        inwardIssue: { key: 'DEV-88', fields: { summary: 'Upgrade gateway SDK to v5', status: status('To Do', 'new'), issuetype: { name: 'Task' } } },
       },
       {
         type: { name: 'Relates', inward: 'relates to', outward: 'relates to' },
-        outwardIssue: { key: 'PAY-305', fields: { summary: 'Remove legacy retry wrapper', status: status('Done', 'done') } },
+        outwardIssue: { key: 'PAY-305', fields: { summary: 'Remove legacy retry wrapper', status: status('Done', 'done'), issuetype: { name: 'Task' } } },
       },
     ],
     subtasks: [],
@@ -65,6 +65,7 @@ const priors = [
     fields: {
       summary: 'Gateway timeout spikes during checkout',
       status: status('Done', 'done'),
+      issuetype: { name: 'Bug' },
       resolutiondate: '2026-08-14T13:00:00.000+0000',
       components: [{ name: 'gateway' }],
     },
@@ -74,6 +75,7 @@ const priors = [
     fields: {
       summary: 'Payments retry storm after deploy',
       status: status('Done', 'done'),
+      issuetype: { name: 'Bug' },
       resolutiondate: '2026-06-02T10:00:00.000+0000',
       components: [],
     },

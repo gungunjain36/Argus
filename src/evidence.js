@@ -88,6 +88,8 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
       .join(' · '),
     status: f.status && f.status.name,
     statusCategory: f.status && f.status.statusCategory && f.status.statusCategory.key,
+    ...issueLook(f),
+    priority: f.priority && f.priority.name,
     created: f.created,
     updated: f.updated,
     url: issueUrl(siteUrl, issue.key),
@@ -168,6 +170,10 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
         key: w.issue.key,
         title: wf.summary || w.issue.key,
         subtitle: [w.relation, wf.status && wf.status.name].filter(Boolean).join(' · '),
+        relation: w.relation,
+        status: wf.status && wf.status.name,
+        statusCategory: wf.status && wf.status.statusCategory && wf.status.statusCategory.key,
+        ...issueLook(wf),
         done,
         url: issueUrl(siteUrl, w.issue.key),
       },
@@ -325,6 +331,12 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
   };
 }
 
+/** Issue type name and icon, so the board can draw cards the way Jira does. */
+function issueLook(fields) {
+  const t = (fields && fields.issuetype) || {};
+  return { issueType: t.name || null, issueTypeIcon: t.iconUrl || null };
+}
+
 /** A card for a similar issue that was already solved. */
 function priorNode(p, victim, siteUrl) {
   const pf = p.fields || {};
@@ -338,6 +350,9 @@ function priorNode(p, victim, siteUrl) {
       .filter(Boolean)
       .join(' · '),
     resolved: pf.resolutiondate || null,
+    status: pf.status && pf.status.name,
+    statusCategory: (pf.status && pf.status.statusCategory && pf.status.statusCategory.key) || 'done',
+    ...issueLook(pf),
     sharedComponents,
     url: issueUrl(siteUrl, p.key),
   };
