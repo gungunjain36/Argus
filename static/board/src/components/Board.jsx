@@ -37,6 +37,38 @@ function toFlowEdge(e, delay) {
   return { id: e.id, source: e.source, target: e.target, type: 'string', data: { relation: e.relation, delay } };
 }
 
+const PHASE_TEXT = {
+  queued: 'Queued. Argus starts in a few seconds.',
+  opening: 'Opening the case file…',
+  thinking: 'Studying the board, deciding where to start…',
+  checking: 'Checking every claim against the evidence…',
+};
+
+/** What Argus is doing right now, pinned to the top of the board while a run is in flight. */
+function LiveCaption({ running }) {
+  const steps = (running.steps || []).filter((st) => st.tool !== 'submit_findings');
+  const last = steps[steps.length - 1];
+  const reading = running.phase === 'reading' && last;
+  return (
+    <motion.div
+      className="trail-caption live-caption"
+      role="status"
+      aria-live="polite"
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+    >
+      <div className="trail-step">
+        <span className="live-dot" aria-hidden="true" /> Live{steps.length ? ` · step ${steps.length}` : ''}
+      </div>
+      <motion.div key={reading ? last.n : running.phase || running.state} className="trail-note" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        {reading ? last.note : PHASE_TEXT[running.phase || running.state] || PHASE_TEXT.thinking}
+      </motion.div>
+      {reading && last.thought && <div className="trail-thought">“{last.thought}”</div>}
+    </motion.div>
+  );
+}
+
 function BoardInner({ caseData, onToast }) {
   const flow = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -53,12 +85,16 @@ function BoardInner({ caseData, onToast }) {
   const [stamp, setStamp] = useState(false);
   const [inv, setInv] = useState(null);
   const [running, setRunning] = useState(null);
+  const [pollTick, setPollTick] = useState(0);
   const [trail, setTrail] = useState(null); // { step, total, note, thought }
+  const [justFinished, setJustFinished] = useState(null); // the conclusion caption after a live run
   const trailTimer = useRef([]);
   const merged = useRef(null);
+  const wasRunning = useRef(false);
+  const shownStep = useRef(0);
   const shake = useAnimationControls();
 
-  // Argus on Watch: load the latest investigation, and poll while one is running.
+  // Argus on Watch: load the latest investigation, and poll while one is running, fast enough to watch it work.
   useEffect(() => {
     let alive = true;
     let timer;
@@ -68,7 +104,7 @@ function BoardInner({ caseData, onToast }) {
         if (!alive) return;
         setInv(res.investigation);
         setRunning(res.running);
-        if (res.running) timer = setTimeout(load, 3000);
+        if (res.running) timer = setTimeout(load, 1500);
       } catch (e) {
         if (alive) setRunning(null);
       }
@@ -78,7 +114,7 @@ function BoardInner({ caseData, onToast }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [caseData.caseNumber, running && running.at]);
+  }, [caseData.caseNumber, pollTick]);
 
   // Pin the case to the board.
   useEffect(() => {
@@ -97,40 +133,89 @@ function BoardInner({ caseData, onToast }) {
     }
   }, [initialized, flow]);
 
-  // Pin the cards the agent found, fanned out from the card it found them through.
+  /** Pins cards the agent found, fanned out from the card it found them through. Safe to call repeatedly. */
+  const pinAgentCards = useCallback(
+    ({ addedNodes = [], addedEdges = [], steps = [] }, delay = 0.6) => {
+      setNodes((ns) => {
+        const have = new Set(ns.map((n) => n.id));
+        const fresh = addedNodes.filter((n) => !have.has(n.id));
+        if (!fresh.length) return ns;
+        const bySource = new Map();
+        for (const n of fresh) {
+          const e = addedEdges.find((x) => x.target === n.id);
+          const src = (e && e.source) || 'victim';
+          if (!bySource.has(src)) bySource.set(src, []);
+          bySource.get(src).push(n);
+        }
+        const add = [];
+        for (const [src, group] of bySource) {
+          const from = ns.find((n) => n.id === src) || ns.find((n) => n.id === 'victim');
+          const around = [...ns, ...add].map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y }));
+          add.push(...layoutLead(from.position, group, around).map((p) => toFlowNode(p, delay)));
+        }
+        return [...ns, ...add.map((n) => ({ ...n, data: { ...n.data, agent: true } }))];
+      });
+      setEdges((es) => {
+        const have = new Set(es.map((e) => e.id));
+        const fresh = addedEdges.filter((e) => !have.has(e.id) && e.source && e.target);
+        return fresh.length ? [...es, ...fresh.map((e, i) => toFlowEdge(e, delay + 0.3 + i * 0.08))] : es;
+      });
+      setFollowed((s) => {
+        const add = steps.filter((st) => st.tool === 'follow_lead' && st.cards[0] && !s.has(st.cards[0]));
+        if (!add.length) return s;
+        const next = new Set(s);
+        for (const st of add) next.add(st.cards[0]);
+        return next;
+      });
+    },
+    [setNodes, setEdges]
+  );
+
+  // A finished investigation: make sure everything it found is on the board.
   useEffect(() => {
     if (!inv || merged.current === inv.finishedAt || !nodes.length) return;
     merged.current = inv.finishedAt;
-    setNodes((ns) => {
-      const have = new Set(ns.map((n) => n.id));
-      const fresh = (inv.addedNodes || []).filter((n) => !have.has(n.id));
-      const bySource = new Map();
-      for (const n of fresh) {
-        const e = (inv.addedEdges || []).find((x) => x.target === n.id);
-        const src = (e && e.source) || 'victim';
-        if (!bySource.has(src)) bySource.set(src, []);
-        bySource.get(src).push(n);
-      }
-      const add = [];
-      for (const [src, group] of bySource) {
-        const from = ns.find((n) => n.id === src) || ns.find((n) => n.id === 'victim');
-        const around = [...ns, ...add].map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y }));
-        add.push(...layoutLead(from.position, group, around).map((p) => toFlowNode(p, 0.6)));
-      }
-      return [...ns, ...add.map((n) => ({ ...n, data: { ...n.data, agent: true } }))];
-    });
-    setEdges((es) => {
-      const have = new Set(es.map((e) => e.id));
-      return [...es, ...(inv.addedEdges || []).filter((e) => !have.has(e.id)).map((e, i) => toFlowEdge(e, 0.9 + i * 0.08))];
-    });
-    setFollowed((s) => {
-      const next = new Set(s);
-      for (const st of inv.steps) if (st.tool === 'follow_lead' && st.cards[0]) next.add(st.cards[0]);
-      return next;
-    });
-    // re-frame so the agent's new cards are on screen
-    setTimeout(() => flow.fitView({ padding: 0.12, duration: 600 }), 450);
-  }, [inv, nodes.length, setNodes, setEdges, flow]);
+    pinAgentCards(inv);
+    if (!wasRunning.current) setTimeout(() => flow.fitView({ padding: 0.12, duration: 600 }), 450);
+  }, [inv, nodes.length, pinAgentCards, flow]);
+
+  // A run in flight: pin new cards as they're found, and follow the agent to whatever it's looking at.
+  useEffect(() => {
+    if (!running || !nodes.length) return;
+    const steps = (running.steps || []).filter((st) => st.tool !== 'submit_findings');
+    pinAgentCards(running, 0.05);
+    if (steps.length > shownStep.current) {
+      shownStep.current = steps.length;
+      const last = steps[steps.length - 1];
+      const ids = last.cards.length ? last.cards : ['victim'];
+      setFocus({ id: `live-${steps.length}`, ids: new Set(ids) });
+      // wait a beat so freshly pinned cards are measured before framing them
+      setTimeout(() => flow.fitView({ nodes: [...ids, 'victim'].map((id) => ({ id })), padding: 0.35, maxZoom: 1, duration: 700 }), 250);
+    }
+  }, [running, nodes.length, pinAgentCards, flow]);
+
+  // The run just ended: show the conclusion on the board.
+  useEffect(() => {
+    if (running) {
+      wasRunning.current = true;
+      return undefined;
+    }
+    if (!wasRunning.current) return undefined;
+    wasRunning.current = false;
+    shownStep.current = 0;
+    if (!inv) return undefined;
+    const top = inv.theories[0];
+    setJustFinished({ text: top ? top.text : inv.summary, count: inv.theories.length });
+    if (top) {
+      const ids = top.evidence.map((e) => e.card);
+      setFocus({ id: top.id, ids: new Set(ids) });
+      setTimeout(() => flow.fitView({ nodes: [...ids, 'victim'].map((id) => ({ id })), padding: 0.35, maxZoom: 1, duration: 800 }), 300);
+    }
+    const n = inv.theories.length;
+    onToast(`Argus finished: ${n} ${n === 1 ? 'theory' : 'theories'}, with evidence. See the notebook.`);
+    const t = setTimeout(() => setJustFinished(null), 8000);
+    return () => clearTimeout(t);
+  }, [running, inv, flow, onToast]);
 
   const focusIds = focus ? focus.ids : null;
   const allNodes = useMemo(() => nodes.map((n) => n.data.node), [nodes]);
@@ -260,11 +345,15 @@ function BoardInner({ caseData, onToast }) {
   useEffect(() => stopTrail, [stopTrail]);
 
   const runArgus = async () => {
+    stopTrail();
+    setJustFinished(null);
+    setSelectedId(null);
+    setRunning({ state: 'queued', phase: 'queued', trigger: 'manual', at: new Date().toISOString(), steps: [] });
     try {
       await api.startInvestigation(caseData.caseNumber);
-      setRunning({ state: 'queued', trigger: 'manual', at: new Date().toISOString() });
-      onToast('Argus is on it. Findings land in the notebook in about a minute.');
+      setPollTick((n) => n + 1);
     } catch (e) {
+      setRunning(null);
       onToast(e.message || String(e));
     }
   };
@@ -319,6 +408,11 @@ function BoardInner({ caseData, onToast }) {
           <button className="link-btn on-cork" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }}>
             Reset view
           </button>
+          {running && (
+            <span className="live-badge" role="status">
+              <i aria-hidden="true" /> Argus is investigating
+            </span>
+          )}
         </div>
 
         <ReactFlow
@@ -337,7 +431,7 @@ function BoardInner({ caseData, onToast }) {
           }}
           onNodeMouseEnter={(_, n) => setHoverId(n.id)}
           onNodeMouseLeave={() => setHoverId(null)}
-          onPaneClick={() => { setSelectedId(null); setFocus(null); stopTrail(); }}
+          onPaneClick={() => { setSelectedId(null); setFocus(null); stopTrail(); setJustFinished(null); }}
           nodesConnectable={false}
           minZoom={0.25}
           maxZoom={1.8}
@@ -347,10 +441,25 @@ function BoardInner({ caseData, onToast }) {
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
 
-        <div className="lamp" aria-hidden="true" />
+        <div className={`lamp ${running ? 'is-searching' : ''}`} aria-hidden="true" />
 
         <AnimatePresence>
-          {trail && (
+          {running ? (
+            <LiveCaption key="live" running={running} />
+          ) : justFinished ? (
+            <motion.div
+              key="finished"
+              className="trail-caption live-caption is-done"
+              role="status"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="trail-step">Case cracked · {justFinished.count} {justFinished.count === 1 ? 'theory' : 'theories'}</div>
+              <div className="trail-note">{justFinished.text}</div>
+              <div className="trail-thought">The evidence is lit up on the board. The full findings are in the notebook.</div>
+            </motion.div>
+          ) : trail && (
             <motion.div
               key={trail.step + trail.note}
               className="trail-caption"

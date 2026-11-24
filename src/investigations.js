@@ -3,7 +3,8 @@
 //
 // Storage (Forge KVS):
 //   inv:<KEY>  the latest investigation of an issue
-//   run:<KEY>  { state: 'queued' | 'running', trigger, at } while one is in flight
+//   run:<KEY>  { state: 'queued' | 'running', trigger, at, phase?, steps?, addedNodes?, addedEdges? } while one is
+//              in flight. The steps so far are copied in as they happen, so the board can show the run live.
 
 const cases = require('./cases');
 const { investigate, investigationBrief } = require('./agent/harness');
@@ -37,10 +38,21 @@ async function markQueued(store, issueKey, trigger) {
  */
 async function runInvestigation({ client, store, llm, listArchive, maxSteps }, issueKey, trigger = 'manual') {
   const key = cases.normalizeKey(issueKey);
-  await store.set(`run:${key}`, { state: 'running', trigger, at: new Date().toISOString() });
+  const at = new Date().toISOString();
+  await store.set(`run:${key}`, { state: 'running', phase: 'opening', trigger, at, steps: [] });
   try {
     const board = await cases.openCase(client, key, { store });
-    const inv = await investigate({ board, llm, deps: { client, listArchive }, trigger, maxSteps });
+    const onProgress = ({ phase, steps, addedNodes, addedEdges }) =>
+      store.set(`run:${key}`, {
+        state: 'running',
+        phase,
+        trigger,
+        at,
+        steps: steps.map(liveStep),
+        addedNodes,
+        addedEdges,
+      });
+    const inv = await investigate({ board, llm, deps: { client, listArchive }, trigger, maxSteps, onProgress });
     const previous = await store.get(`inv:${key}`);
     inv.runs = ((previous && previous.runs) || 0) + 1;
     await store.set(`inv:${key}`, inv);
@@ -48,6 +60,18 @@ async function runInvestigation({ client, store, llm, listArchive, maxSteps }, i
   } finally {
     await store.delete(`run:${key}`);
   }
+}
+
+/** A step as the live view needs it, kept small for storage. */
+function liveStep(s) {
+  return {
+    n: s.n,
+    tool: s.tool,
+    note: s.note,
+    cards: s.cards || [],
+    thought: s.thought ? String(s.thought).slice(0, 280) : '',
+    error: s.error || undefined,
+  };
 }
 
 /** A teammate confirms or rules out one of the agent's theories (status null clears it). */

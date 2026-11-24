@@ -14,6 +14,9 @@ const bridge = () => (bridgePromise ||= import('@forge/bridge'));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Set by getContext: true when the board is open in a Jira modal.
+let openInModal = false;
+
 /** Which view to show, and for which issue. */
 export async function getContext() {
   if (!inForge) {
@@ -23,7 +26,10 @@ export async function getContext() {
   const { view } = await bridge();
   const ctx = await view.getContext();
   const ext = ctx.extension || {};
-  if (ext.modal && ext.modal.issueKey) return { mode: 'board', issueKey: ext.modal.issueKey, inModal: true };
+  if (ext.modal && ext.modal.issueKey) {
+    openInModal = true;
+    return { mode: 'board', issueKey: ext.modal.issueKey, inModal: true };
+  }
   if (ext.issue && ext.issue.key) return { mode: 'teaser', issueKey: ext.issue.key };
   return { mode: 'archive', projectKey: ext.project && ext.project.key };
 }
@@ -60,18 +66,36 @@ export async function closeCase(payload) {
 let mockInv = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fresh') ? null : mockInvestigation;
 let mockRunningSince = null;
 
-/** The latest Argus investigation of an issue, and whether one is running now. */
+const MOCK_STEP_MS = 1700;
+
+/** The preview's stand-in for a run in flight: reveals the demo investigation one step at a time. */
+function mockRun() {
+  const elapsed = Date.now() - mockRunningSince;
+  const all = mockInvestigation.steps;
+  const shown = Math.min(all.length, Math.max(0, Math.floor((elapsed - 900) / MOCK_STEP_MS) + 1));
+  if (elapsed > 900 + (all.length + 0.6) * MOCK_STEP_MS) return null; // done
+  const steps = all.slice(0, shown);
+  const seen = new Set(steps.flatMap((x) => x.cards));
+  const addedNodes = mockInvestigation.addedNodes.filter((n) => seen.has(n.id));
+  const addedEdges = mockInvestigation.addedEdges.filter((e) => addedNodes.some((n) => n.id === e.target));
+  const last = steps[steps.length - 1];
+  const phase = !elapsed || elapsed < 900 ? 'opening' : !last ? 'thinking' : last.tool === 'submit_findings' ? 'checking' : 'reading';
+  return { state: 'running', trigger: 'manual', at: new Date(mockRunningSince).toISOString(), phase, steps, addedNodes, addedEdges };
+}
+
+/** The latest Argus investigation of an issue, and whether one is running now (with its steps so far). */
 export async function getInvestigation(issueKey) {
   if (!inForge) {
-    await wait(250);
-    if (mockRunningSince && Date.now() - mockRunningSince > 4200) {
-      mockRunningSince = null;
-      mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
+    await wait(150);
+    let running = null;
+    if (mockRunningSince) {
+      running = mockRun();
+      if (!running) {
+        mockRunningSince = null;
+        mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
+      }
     }
-    return {
-      investigation: mockInv && structuredClone(mockInv),
-      running: mockRunningSince ? { state: 'running', trigger: 'manual', at: new Date(mockRunningSince).toISOString() } : null,
-    };
+    return { investigation: mockInv && structuredClone(mockInv), running: running && structuredClone(running) };
   }
   const { invoke } = await bridge();
   return invoke('getInvestigation', { issueKey });
@@ -115,13 +139,18 @@ export async function openBoardModal(issueKey) {
   await new Modal({ size: 'max', context: { issueKey }, title: `Case file ${issueKey}` }).open();
 }
 
-/** Opens Rovo chat with the Detective. Returns false when Rovo isn't available. */
+/**
+ * Opens Rovo chat with the Detective. Returns false when Rovo isn't available.
+ * Rovo chat opens beside the Jira page, which a full-screen modal covers, so from the modal we close the
+ * board first: the chat is then in view, next to the issue and its Argus panel.
+ */
 export async function askDetective(prompt) {
   if (!inForge) return 'mock';
-  const { rovo } = await bridge();
+  const { rovo, view } = await bridge();
   try {
     if (rovo.isEnabled && !(await rovo.isEnabled())) return false;
     await rovo.open({ ...AGENT, prompt });
+    if (openInModal) await view.close();
     return true;
   } catch (e) {
     return false;
