@@ -59,3 +59,36 @@ test('reopen detection', () => {
   assert.ok(!inv.isReopen({ items: [{ field: 'assignee', fromString: 'Done', toString: 'x' }] }));
   assert.ok(!inv.isReopen(undefined));
 });
+
+const { scoreVerdict, hitRate } = require('../src/agent/score');
+const cases = require('../src/cases');
+
+test('scoring: pinned, confirmed, matching text, and misses', () => {
+  const inv = {
+    mode: 'agent',
+    finishedAt: '2026-11-23T02:15:00.000Z',
+    theories: [
+      { id: 'agent-1', rank: 1, text: 'Removing the retry wrapper in PR #482 re-exposed the gateway timeouts.' },
+      { id: 'agent-2', rank: 2, text: 'The SDK v5 upgrade is stuck behind a vendor security review.' },
+    ],
+  };
+  assert.deepStrictEqual(scoreVerdict(inv, 'anything', 'agent-2').rank, 2);
+  assert.strictEqual(scoreVerdict({ ...inv, theories: [inv.theories[0], { ...inv.theories[1], status: 'confirmed' }] }, 'x').rank, 2);
+  const match = scoreVerdict(inv, 'PR #482 removed the retry wrapper, so gateway timeouts came back. Restored retries.');
+  assert.strictEqual(match.hit, true);
+  assert.strictEqual(match.rank, 1);
+  assert.strictEqual(scoreVerdict(inv, 'A font preload blocked rendering on Safari.').hit, false);
+  assert.strictEqual(scoreVerdict(null, 'x'), null);
+  const ruledOut = { ...inv, theories: [{ ...inv.theories[0], status: 'ruled-out' }] };
+  assert.strictEqual(scoreVerdict(ruledOut, 'PR #482 removed the retry wrapper and gateway timeouts came back.').hit, false);
+  assert.deepStrictEqual(hitRate([{ agent: { hit: true, rank: 1 } }, { agent: { hit: false } }, {}]), { investigated: 2, hits: 1, topHits: 1 });
+});
+
+test('closing a case records whether Argus called it', async () => {
+  const store = fakeStore();
+  const llm = scriptedLlm([call('submit_findings', findings)]);
+  await inv.runInvestigation({ client: fakeClient(), store, llm }, 'PAY-311', 'reopened');
+  const rec = await cases.closeCase(fakeClient(), store, { issueKey: 'PAY-311', verdict: 'Shipped it.', agentTheoryId: 'agent-1' });
+  assert.strictEqual(rec.agent.hit, true);
+  assert.strictEqual(store.m.get('case:PAY-311').agent.how, 'pinned as the verdict');
+});

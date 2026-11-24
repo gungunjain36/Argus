@@ -19,6 +19,8 @@ export default function Archive() {
     if (/^[A-Z][A-Z0-9_]+-\d+$/.test(k)) api.openBoardModal(k);
   };
 
+  const scored = (cases || []).filter((c) => c.agent);
+  const hits = scored.filter((c) => c.agent.hit).length;
   const shown = (cases || []).filter((c) => !q || `${c.key} ${c.title} ${c.verdict}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
@@ -27,6 +29,11 @@ export default function Archive() {
         <div>
           <h1>Cold Case Archive</h1>
           <p>Every case your team has cracked, so the next detective doesn't start from zero.</p>
+          {scored.length > 0 && (
+            <p className="archive-score">
+              Argus called it <b>{hits} of {scored.length}</b> times it investigated before the team closed the case.
+            </p>
+          )}
         </div>
         <form className="open-case" onSubmit={open}>
           <label htmlFor="case-key">Open a case</label>
@@ -58,6 +65,11 @@ export default function Archive() {
               <span className="folder-title">{c.title}</span>
               <span className="folder-verdict">{c.verdict}</span>
               {!!c.followUps?.length && <span className="folder-match">follow-ups: {c.followUps.join(', ')}</span>}
+              {c.agent && (
+                <span className={`folder-agent ${c.agent.hit ? 'hit' : 'miss'}`}>
+                  {c.agent.hit ? `✓ Argus called it (theory ${c.agent.rank})` : '✗ Argus missed it'}
+                </span>
+              )}
             </span>
             <span className="folder-stamp" aria-hidden="true">Closed</span>
           </motion.button>

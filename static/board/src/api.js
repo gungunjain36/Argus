@@ -3,6 +3,7 @@
 import mockCase from './mock/case.json';
 import mockLeads from './mock/leads.json';
 import mockArchive from './mock/archive.json';
+import mockInvestigation from './mock/investigation.json';
 
 export const AGENT = { type: 'forge', agentKey: 'detective', agentName: 'Argus Detective' };
 
@@ -47,10 +48,55 @@ export async function followLead(issueKey, fromNodeId) {
 export async function closeCase(payload) {
   if (!inForge) {
     await wait(700);
-    return { ...payload, followUps: payload.followUps.map((_, i) => `PAY-${400 + i}`), closedAt: new Date().toISOString() };
+    const t = mockInv && (mockInv.theories.find((x) => x.id === payload.agentTheoryId) || mockInv.theories.find((x) => x.status === 'confirmed'));
+    const agent = mockInv ? { hit: !!t, rank: t ? t.rank : null, mode: mockInv.mode } : undefined;
+    return { ...payload, agent, followUps: payload.followUps.map((_, i) => `PAY-${400 + i}`), closedAt: new Date().toISOString() };
   }
   const { invoke } = await bridge();
   return invoke('closeCase', payload);
+}
+
+// In the preview, ?fresh=1 starts with no investigation so the "Run Argus" flow can be shown.
+let mockInv = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fresh') ? null : mockInvestigation;
+let mockRunningSince = null;
+
+/** The latest Argus investigation of an issue, and whether one is running now. */
+export async function getInvestigation(issueKey) {
+  if (!inForge) {
+    await wait(250);
+    if (mockRunningSince && Date.now() - mockRunningSince > 4200) {
+      mockRunningSince = null;
+      mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
+    }
+    return {
+      investigation: mockInv && structuredClone(mockInv),
+      running: mockRunningSince ? { state: 'running', trigger: 'manual', at: new Date(mockRunningSince).toISOString() } : null,
+    };
+  }
+  const { invoke } = await bridge();
+  return invoke('getInvestigation', { issueKey });
+}
+
+export async function startInvestigation(issueKey) {
+  if (!inForge) {
+    await wait(300);
+    mockRunningSince = Date.now();
+    return { queued: true };
+  }
+  const { invoke } = await bridge();
+  return invoke('startInvestigation', { issueKey });
+}
+
+export async function markTheory(issueKey, theoryId, status) {
+  if (!inForge) {
+    await wait(200);
+    const t = mockInv.theories.find((x) => x.id === theoryId);
+    if (status) t.status = status;
+    else delete t.status;
+    return structuredClone(mockInv);
+  }
+  const { invoke } = await bridge();
+  return invoke('markTheory', { issueKey, theoryId, status });
 }
 
 export async function listArchive() {

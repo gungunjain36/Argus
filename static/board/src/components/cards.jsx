@@ -10,10 +10,10 @@ function Pin({ kind }) {
 
 /** Shared wrapper: drop-in animation, tilt, pushpin, focus/dim state, and a hidden handle at the pin. */
 function CardShell({ data, className, children, label }) {
-  const { node, rot = 0, delay = 0, dimmed, focused, selected } = data;
+  const { node, rot = 0, delay = 0, dimmed, focused, selected, agent } = data;
   return (
     <motion.div
-      className={`card ${className} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''}`}
+      className={`card ${className} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''} ${agent ? 'is-agent' : ''}`}
       style={{ '--rot': `${rot}deg` }}
       initial={{ opacity: 0, scale: 1.25, y: -28, rotate: rot * 3 }}
       animate={{ opacity: 1, scale: 1, y: 0, rotate: rot }}

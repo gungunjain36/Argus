@@ -138,12 +138,23 @@ class Workspace {
     return this.allNodes().find((n) => n.key === k) || null;
   }
 
+  /** Adds new cards. Someone or something already on the board gets a new string instead of a duplicate card. */
   addNodes(nodes, edges) {
     const fresh = [];
+    const identity = (n) => (n.accountId ? `p:${n.accountId}` : n.key ? `k:${n.key}` : n.url ? `u:${n.url}` : `t:${n.kind}:${n.title}`);
+    const existing = new Map(this.allNodes().map((n) => [identity(n), n.id]));
     for (const n of nodes) {
       if (this.node(n.id)) continue;
-      const same = n.key && this.cardForKey(n.key);
-      if (same) continue; // already on the board under another id
+      const same = existing.get(identity(n));
+      if (same) {
+        const e = edges.find((x) => x.target === n.id);
+        if (e && e.source !== same) {
+          const id = `${e.source}->${same}`;
+          if (!this.addedEdges.some((x) => x.id === id)) this.addedEdges.push({ ...e, id, target: same });
+        }
+        continue;
+      }
+      existing.set(identity(n), n.id);
       this.addedNodes.push(n);
       fresh.push(n);
     }

@@ -1,0 +1,227 @@
+{
+  "issueKey": "PAY-311",
+  "trigger": "reopened",
+  "mode": "agent",
+  "startedAt": "2026-11-23T02:13:40.000Z",
+  "finishedAt": "2026-11-23T02:14:00.000Z",
+  "steps": [
+    {
+      "n": 1,
+      "tool": "read_issue",
+      "args": {
+        "issue_key": "PAY-311"
+      },
+      "thought": "Reopened two days after being marked done. Start with the case itself.",
+      "note": "Read PAY-311",
+      "cards": [
+        "victim"
+      ]
+    },
+    {
+      "n": 2,
+      "tool": "read_issue",
+      "args": {
+        "issue_key": "PAY-212"
+      },
+      "thought": "Priya says it started right after PR #482. PAY-212 had the same symptom; how was it fixed?",
+      "note": "Read PAY-212",
+      "cards": [
+        "prior-PAY-212"
+      ]
+    },
+    {
+      "n": 3,
+      "tool": "read_page",
+      "args": {
+        "card_id": "page-901"
+      },
+      "thought": "PAY-212 was fixed with the retry wrapper that PR #482 removed. Check the postmortem.",
+      "note": "Read \"Postmortem: PAY-212 gateway timeouts\"",
+      "cards": [
+        "page-901"
+      ]
+    },
+    {
+      "n": 4,
+      "tool": "follow_lead",
+      "args": {
+        "issue_key": "DEV-88"
+      },
+      "thought": "The postmortem ties removing the wrapper to SDK v5. DEV-88 is that upgrade, and it blocks this case.",
+      "note": "Followed the lead on DEV-88",
+      "cards": [
+        "issue-DEV-88",
+        "lead-DEV-88-person-a-omar",
+        "lead-DEV-88-issue-SEC-14"
+      ]
+    },
+    {
+      "n": 5,
+      "tool": "read_issue",
+      "args": {
+        "issue_key": "DEV-88"
+      },
+      "thought": "DEV-88 is still To Do. Why?",
+      "note": "Read DEV-88",
+      "cards": [
+        "issue-DEV-88"
+      ]
+    },
+    {
+      "n": 6,
+      "tool": "search_archive",
+      "args": {
+        "keywords": [
+          "retry",
+          "gateway"
+        ]
+      },
+      "thought": "Has the team closed anything like this before?",
+      "note": "Checked the Cold Case Archive",
+      "cards": [
+        "prior-PAY-190"
+      ]
+    },
+    {
+      "n": 7,
+      "tool": "submit_findings",
+      "thought": "",
+      "note": "Submitted findings",
+      "cards": [],
+      "problems": []
+    }
+  ],
+  "summary": "PR #482 removed the legacy retry wrapper before the SDK v5 upgrade (DEV-88) that was meant to replace it, so gateway slowdowns hit checkout directly again, as in PAY-212.",
+  "theories": [
+    {
+      "id": "agent-1",
+      "rank": 1,
+      "text": "Removing the retry wrapper in PR #482 re-exposed the gateway timeouts that PAY-212 fixed.",
+      "confidence": 85,
+      "evidence": [
+        {
+          "card": "link-1"
+        },
+        {
+          "card": "victim",
+          "quote": "Started right after PR #482 merged."
+        },
+        {
+          "card": "prior-PAY-212",
+          "quote": "Fixed by wrapping gateway calls in bounded retries with jitter"
+        },
+        {
+          "card": "page-901",
+          "quote": "Action: never remove the wrapper before SDK v5."
+        }
+      ]
+    },
+    {
+      "id": "agent-2",
+      "rank": 2,
+      "text": "The real fix, SDK v5 with built-in retries, is stuck behind a vendor security review.",
+      "confidence": 60,
+      "evidence": [
+        {
+          "card": "issue-DEV-88",
+          "quote": "Waiting on the vendor security review (SEC-14)."
+        },
+        {
+          "card": "lead-DEV-88-issue-SEC-14"
+        }
+      ]
+    },
+    {
+      "id": "agent-3",
+      "rank": 3,
+      "text": "The gateway SLA change may make the timeouts worse, but nothing shows it caused them.",
+      "confidence": 35,
+      "evidence": [
+        {
+          "card": "person-a-marco",
+          "quote": "Gateway SLA changed last month too."
+        }
+      ]
+    }
+  ],
+  "nextStep": {
+    "text": "Put bounded retries back behind a flag now, and ask the SEC-14 reviewers for a date so DEV-88 can ship.",
+    "owner": "person-a-priya"
+  },
+  "addedNodes": [
+    {
+      "id": "lead-DEV-88-person-a-omar",
+      "kind": "suspect",
+      "title": "Omar Haddad",
+      "subtitle": "assignee, commenter",
+      "avatar": null,
+      "accountId": "a-omar",
+      "share": 67,
+      "last": "2026-10-01T09:00:00.000+0000"
+    },
+    {
+      "id": "lead-DEV-88-issue-SEC-14",
+      "kind": "witness",
+      "key": "SEC-14",
+      "title": "Vendor security review for SDK v5",
+      "subtitle": "is blocked by · In Review",
+      "done": false,
+      "url": "https://acme.atlassian.net/browse/SEC-14"
+    }
+  ],
+  "addedEdges": [
+    {
+      "id": "issue-DEV-88->person-a-lena",
+      "source": "issue-DEV-88",
+      "target": "person-a-lena",
+      "relation": "reported it"
+    },
+    {
+      "id": "issue-DEV-88->page-901",
+      "source": "issue-DEV-88",
+      "target": "page-901",
+      "relation": "discussed in"
+    },
+    {
+      "id": "issue-DEV-88->page-902",
+      "source": "issue-DEV-88",
+      "target": "page-902",
+      "relation": "discussed in"
+    },
+    {
+      "id": "lead-DEV-88-e-person-a-omar",
+      "source": "issue-DEV-88",
+      "target": "lead-DEV-88-person-a-omar",
+      "relation": "owns it"
+    },
+    {
+      "id": "lead-DEV-88-e-issue-SEC-14",
+      "source": "issue-DEV-88",
+      "target": "lead-DEV-88-issue-SEC-14",
+      "relation": "is blocked by"
+    }
+  ],
+  "notes": [
+    {
+      "id": "DEV-88-blocked",
+      "clue": "DEV-88: Held hostage by SEC-14, still unresolved.",
+      "focus": [
+        "issue-DEV-88"
+      ]
+    },
+    {
+      "id": "DEV-88-lone-expert",
+      "clue": "DEV-88: Omar Haddad has done 67% of the work here.",
+      "focus": [
+        "issue-DEV-88"
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 700,
+    "output_tokens": 140,
+    "llm_calls": 7
+  },
+  "error": null,
+  "runs": 1
+}

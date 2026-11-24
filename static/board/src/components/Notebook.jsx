@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Typewriter from './Typewriter.jsx';
 
 /** The right-hand panel: the detective's opening line, clues, ranked theories, and the big buttons. */
-export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, onAsk, onClose, extraNotes, closed }) {
+export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, onAsk, onClose, extraNotes, closed, findings, hasFindings }) {
   const notes = [...(extraNotes || []), ...caseData.notes];
   return (
     <aside className="notebook" aria-label="Detective's notebook">
@@ -13,6 +13,8 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
         </header>
 
         <Typewriter key={caseData.opening} className="opening" text={`“${caseData.opening}”`} />
+
+        {findings}
 
         <section>
           <h2>Clues</h2>
@@ -41,7 +43,7 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
         </section>
 
         <section>
-          <h2>Theories</h2>
+          <h2 className="rule-heading">{hasFindings ? 'Rule hunches' : 'Theories'} {hasFindings && <small>from patterns, no AI</small>}</h2>
           {caseData.theories.length === 0 && <p className="empty">No theory yet. Ask the Detective.</p>}
           <ol className="theories">
             {caseData.theories.map((t) => (
