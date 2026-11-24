@@ -4,7 +4,7 @@ import mockCase from './mock/case.json';
 import mockLeads from './mock/leads.json';
 import mockArchive from './mock/archive.json';
 
-export const AGENT = { type: 'forge', agentKey: 'detective', agentName: 'Case Files Detective' };
+export const AGENT = { type: 'forge', agentKey: 'detective', agentName: 'Argus Detective' };
 
 export const inForge = typeof window !== 'undefined' && window.self !== window.top;
 

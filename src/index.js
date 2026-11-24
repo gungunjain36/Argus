@@ -57,7 +57,7 @@ exports.findPriors = async (payload) => {
       `Priors for ${c.caseNumber}:`,
       ...(priors.length ? priors.map((p) => `- ${p.key} ${p.title} (${p.subtitle}) ${p.url || ''}`) : ['- No similar solved issues found in Jira.']),
       '',
-      'Closed Case Files with matching clues:',
+      'Closed Argus cases with matching clues:',
       ...(related.length ? related.slice(0, 5).map((r) => `- ${r.key} "${r.title}". Verdict: ${r.verdict}`) : ['- None in the archive.']),
     ];
     return lines.join('\n');

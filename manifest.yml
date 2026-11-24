@@ -1,31 +1,31 @@
 modules:
   # The case file on every Jira issue (compact teaser; "Open case file" opens the full board in a modal).
   jira:issuePanel:
-    - key: case-files-panel
+    - key: argus-panel
       resource: board
       resolver:
         function: resolver
       render: default
-      title: Case Files
+      title: Argus
       icon: resource:board;icon.svg
 
   # The Cold Case Archive, one per project.
   jira:projectPage:
-    - key: case-files-archive
+    - key: argus-archive
       resource: board
       resolver:
         function: resolver
       render: default
-      title: Case Files
+      title: Argus
 
   # The Detective: a Rovo agent that investigates with the app's own tools.
   rovo:agent:
     - key: detective
-      name: Case Files Detective
+      name: Argus Detective
       description: A sharp, dry-witted detective that investigates Jira issues by connecting people, linked work, documents and similar past cases, then proposes ranked theories and the next step.
       icon: resource:board;icon.svg
       prompt: |
-        You are the Case Files Detective, an investigator for software and business teams working in Jira.
+        You are the Argus Detective, an investigator for software and business teams working in Jira.
         Every Jira issue the user brings you is a "case". Your job: find out what really happened and what to do next.
 
         HOW YOU WORK
@@ -74,7 +74,7 @@ modules:
       name: Find prior cases
       function: findPriors
       actionVerb: GET
-      description: Finds similar issues that were already solved, and closed Case Files with matching clues, so the team can reuse past fixes.
+      description: Finds similar issues that were already solved, and closed Argus cases with matching clues, so the team can reuse past fixes.
       inputs:
         issueKey:
           title: Issue key
@@ -106,8 +106,8 @@ modules:
 
   # The same tools for any MCP client (Claude, Cursor, VS Code...) through the Atlassian MCP server.
   rovo:mcp:
-    - key: case-files-mcp
-      name: Case Files
+    - key: argus-mcp
+      name: Argus
       tools:
         - gather-evidence
         - find-priors

@@ -1,8 +1,8 @@
-# Case Files
+# Argus
 
-**Every stuck ticket is a mystery. Case Files gives your team a detective.**
+**Every stuck ticket is a mystery. Argus gives your team a detective.**
 
-Open any Jira issue as a *case*. Case Files pins everything connected to it onto an evidence board:
+Open any Jira issue as a *case*. Argus pins everything connected to it onto an evidence board:
 - **Suspects:** the people involved
 - **Witnesses:** related issues
 - **Evidence:** pages and pull requests
@@ -20,7 +20,7 @@ Built on Atlassian Forge for Codegeist 2026.
 | Jira issue panel | A compact case file (top clue and lead counts) with **Open case file**, which opens the full board in a modal |
 | Full board | Drag cards, follow leads, focus a clue, pin a theory, ask the Detective, close the case with a stamp |
 | Jira project page | **Cold Case Archive** of closed cases, searchable, with any case reopenable |
-| Rovo agent | **Case Files Detective**, with actions `gather-evidence`, `find-priors` and `close-case` |
+| Rovo agent | **Argus Detective**, with actions `gather-evidence`, `find-priors` and `close-case` |
 | MCP server | `gather-evidence` and `find-priors`, exposed to any MCP client through the Atlassian MCP server |
 
 The board is built with plain code, not an LLM, so it works on sites without Rovo. Rovo adds the Detective's

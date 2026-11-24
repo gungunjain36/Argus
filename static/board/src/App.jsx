@@ -43,7 +43,7 @@ export default function App() {
       <div className="case-app">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="brand">Case Files</span>
+            <span className="brand">Argus</span>
             <span className="topbar-case">№ {caseData.caseNumber}</span>
             <span className="topbar-victim">{caseData.victim.title}</span>
           </div>

@@ -1,8 +1,8 @@
 {
-  "name": "case-files",
+  "name": "argus",
   "version": "0.1.0",
   "private": true,
-  "description": "Case Files: a detective's evidence board for Jira issues, with a Rovo detective agent.",
+  "description": "Argus: a detective's evidence board for Jira issues, with a Rovo detective agent.",
   "license": "UNLICENSED",
   "type": "commonjs",
   "scripts": {

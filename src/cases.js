@@ -66,7 +66,7 @@ async function closeCase(client, store, { issueKey, verdict, followUps = [], clo
           projectKey,
           issueTypeId,
           summary,
-          description: `Follow-up from Case Files investigation of ${key}. Verdict: ${verdict}`,
+          description: `Follow-up from Argus investigation of ${key}. Verdict: ${verdict}`,
           linkTo: key,
         })
       );
@@ -74,7 +74,7 @@ async function closeCase(client, store, { issueKey, verdict, followUps = [], clo
   }
 
   await atl.addComment(client, key, [
-    '🔎 CASE CLOSED (Case Files)',
+    '🔎 CASE CLOSED (Argus)',
     `Verdict: ${verdict}`,
     created.length ? `Follow-ups opened: ${created.join(', ')}` : 'No follow-ups opened.',
   ]);
