@@ -499,6 +499,7 @@ function BoardInner({ caseData, onToast }) {
             <LeadDrawer
               key={selected.id}
               node={selected}
+              caseNumber={caseData.caseNumber}
               following={following === selected.id}
               followed={followed.has(selected.id)}
               onClose={() => setSelectedId(null)}

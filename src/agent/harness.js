@@ -63,11 +63,19 @@ function checkFindings(ws, args) {
         continue;
       }
       const quote = String((ev && ev.quote) || '').trim();
-      if (quote && !haystacks.some((h) => h.text.includes(normalize(quote)))) {
+      if (!quote) {
+        evidence.push({ card });
+        continue;
+      }
+      // Where the quote really came from, preferring the cited card's own text. Recorded so that a viewer who
+      // can't open that source never sees the quote, whichever card it is cited against.
+      const q = normalize(quote);
+      const source = haystacks.find((h) => h.card === card && h.text.includes(q)) || haystacks.find((h) => h.text.includes(q));
+      if (!source) {
         problems.push(`${label} quotes "${quote.slice(0, 80)}", which does not appear in anything you read. Quote exactly or drop the quote.`);
         continue;
       }
-      evidence.push(quote ? { card, quote } : { card });
+      evidence.push({ card, quote, from: source.card });
     }
     if (!evidence.length) return problems.push(`${label} has no valid evidence.`);
     const conf = CONFIDENCE[String(t.confidence || '').toLowerCase()] || CONFIDENCE.low;
@@ -157,7 +165,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
       if (n && !cards[id]) cards[id] = { kind: n.kind, key: n.key || null, url: n.url || null, title: n.title || '' };
     };
     steps.forEach((s) => (s.cards || []).forEach(refer));
-    findings.theories.forEach((t) => (t.evidence || []).forEach((e) => refer(e.card)));
+    findings.theories.forEach((t) => (t.evidence || []).forEach((e) => (refer(e.card), refer(e.from))));
     if (findings.nextStep) refer(findings.nextStep.owner);
     return {
       issueKey: board.victim.key,

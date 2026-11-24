@@ -36,7 +36,7 @@ function cardsOf(inv) {
     if (page) out.set(id, { id, kind: 'evidence', url: `/pages/${page[1]}` });
   };
   for (const s of inv.steps || []) (s.cards || []).forEach(mention);
-  for (const t of inv.theories || []) (t.evidence || []).forEach((e) => mention(e.card));
+  for (const t of inv.theories || []) (t.evidence || []).forEach((e) => (mention(e.card), mention(e.from)));
   return out;
 }
 
@@ -133,7 +133,12 @@ async function redactFor(client, inv, { victimKey } = {}) {
 
   if (out.theories) {
     out.theories = out.theories.map((t) => {
-      const evidence = (t.evidence || []).map((e) => (hidden.has(e.card) ? { card: e.card, restricted: true } : e));
+      const evidence = (t.evidence || []).map((e) => {
+        if (hidden.has(e.card)) return { card: e.card, restricted: true };
+        // A visible card can carry a quote taken from something hidden: drop the quote, keep the card.
+        if (e.quote && e.from && hidden.has(e.from)) return { card: e.card, quoteRestricted: true };
+        return e;
+      });
       if (evidence.length && evidence.every((e) => e.restricted)) {
         return { ...t, text: 'Argus has a theory here, but all its evidence is in issues or pages you can’t open.', evidence, because: undefined, restricted: true };
       }

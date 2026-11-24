@@ -129,6 +129,28 @@ async function readPullRequest(url, { fetch: fetchFn, env = {} } = {}) {
   return pr;
 }
 
+/** Same link, ignoring a trailing slash, query or fragment. */
+function sameLink(a, b) {
+  const clean = (u) => String(u || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
+  return clean(a) !== '' && clean(a) === clean(b);
+}
+
+/**
+ * Reads a pull request for a person on the board, but only if it is linked from an issue they can open.
+ * `client` must act as that person (api.asUser()), so Jira's own permissions decide. With a code-host token set,
+ * this is what stops anyone with the app from reading any pull request the token can reach.
+ */
+async function readLinkedPullRequest(client, issueKey, url, opts) {
+  const { getRemoteLinks } = require('./atlassian');
+  const key = String(issueKey || '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) throw new PrError('Say which issue this pull request is linked from.', 400);
+  const links = await getRemoteLinks(client, key); // [] when the person can't open the issue
+  if (!links.some((l) => l.object && sameLink(l.object.url, url))) {
+    throw new PrError(`This pull request isn't linked from ${key}, or you can't open ${key}.`, 403);
+  }
+  return readPullRequest(url, opts);
+}
+
 /** The pull request as text for the agent, with every comment numbered so it can be quoted exactly. */
 function prText(pr) {
   const t = pr.totals || { files: pr.files.length, added: 0, removed: 0 };
@@ -169,4 +191,4 @@ function prSummary(pr) {
   };
 }
 
-module.exports = { parsePrUrl, readPullRequest, prText, prSummary, PrError };
+module.exports = { parsePrUrl, readPullRequest, readLinkedPullRequest, sameLink, prText, prSummary, PrError };

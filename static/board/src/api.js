@@ -150,10 +150,11 @@ const MOCK_PR = {
 };
 
 /** What a linked pull request changed and what reviewers said. Returns { pr } or { error }. */
-export async function readPullRequest(url) {
+/** Reads a pull request linked from `issueKey` (the backend checks the link is really there, as this viewer). */
+export async function readPullRequest(url, issueKey) {
   if (!inForge) return (await wait(500), { pr: structuredClone(MOCK_PR) });
   const { invoke } = await bridge();
-  return invoke('readPullRequest', { url });
+  return invoke('readPullRequest', { url, issueKey });
 }
 
 export async function listArchive() {

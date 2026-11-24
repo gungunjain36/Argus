@@ -60,7 +60,9 @@ resolver.define('listArchive', async () => cases.listArchive(kvs));
 
 resolver.define('readPullRequest', async (req) => {
   try {
-    return { pr: prs.prSummary(await readPr(req.payload.url)) };
+    const { url, issueKey } = req.payload || {};
+    const pr = await prs.readLinkedPullRequest(api.asUser(), issueKey, url, { fetch: api.fetch, env: process.env });
+    return { pr: prs.prSummary(pr) };
   } catch (e) {
     return { error: e.message || String(e) };
   }

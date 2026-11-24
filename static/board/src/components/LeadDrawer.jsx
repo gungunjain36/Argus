@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import * as api from '../api.js';
 
+/** The issue a link card hangs off: the lead it was found through (lead-DEV-88-link-7), else the case itself. */
+const linkedFrom = (node, caseNumber) => {
+  const m = /^lead-([A-Z][A-Z0-9_]+-\d+)-/.exec(node.id || '');
+  return m ? m[1] : caseNumber;
+};
+
 const isPr = (url) => /bitbucket\.org\/[^/]+\/[^/]+\/pull-requests\/\d+|github\.com\/[^/]+\/[^/]+\/pull\/\d+/i.test(url || '');
 
 /** The pull request, read: what changed and what reviewers said. */
@@ -49,14 +55,14 @@ const KIND_LABEL = {
 };
 
 /** Details for the selected card, with what you can do next. */
-export default function LeadDrawer({ node, onClose, onFollow, onAsk, onOpen, following, followed }) {
+export default function LeadDrawer({ node, caseNumber, onClose, onFollow, onAsk, onOpen, following, followed }) {
   const canFollow = (node.kind === 'witness' || node.kind === 'prior') && node.key;
   const pr = node.kind === 'evidence' && isPr(node.url);
   const [read, setRead] = useState(null); // { loading } | { pr } | { error }
   const readPr = async () => {
     setRead({ loading: true });
     try {
-      setRead(await api.readPullRequest(node.url));
+      setRead(await api.readPullRequest(node.url, linkedFrom(node, caseNumber)));
     } catch (e) {
       setRead({ error: e.message || String(e) });
     }

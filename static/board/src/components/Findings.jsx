@@ -114,6 +114,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
                     </button>
                   )}
                   {e.quote && <q>{e.quote}</q>}
+                  {e.quoteRestricted && <q className="is-restricted">quoted from something you can’t open</q>}
                 </li>
               ))}
             </ul>
