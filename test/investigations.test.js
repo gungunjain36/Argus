@@ -22,6 +22,27 @@ test('runInvestigation stores the result and clears the run marker', async () =>
   assert.strictEqual(got.running, null);
 });
 
+test('a run publishes each step while it is in flight, so the board can show it live', async () => {
+  const store = fakeStore();
+  const snapshots = [];
+  const set = store.set.bind(store);
+  store.set = async (k, v) => {
+    if (k === 'run:PAY-311') snapshots.push(structuredClone(v));
+    return set(k, v);
+  };
+  const llm = scriptedLlm([call('read_issue', { issue_key: 'PAY-311' }, 'Start with the case.'), call('submit_findings', findings)]);
+  await inv.runInvestigation({ client: fakeClient(), store, llm }, 'PAY-311', 'manual');
+  assert.deepStrictEqual(snapshots.map((s) => s.phase), ['opening', 'thinking', 'reading', 'checking']);
+  const reading = snapshots[2];
+  assert.strictEqual(reading.state, 'running');
+  assert.strictEqual(reading.steps.length, 1);
+  assert.strictEqual(reading.steps[0].tool, 'read_issue');
+  assert.strictEqual(reading.steps[0].thought, 'Start with the case.');
+  assert.ok(Array.isArray(reading.addedNodes));
+  assert.strictEqual(new Set(snapshots.map((s) => s.at)).size, 1, 'the start time stays put');
+  assert.strictEqual(store.m.has('run:PAY-311'), false, 'cleared when done');
+});
+
 test('automatic triggers do not repeat within a day, manual runs always go', async () => {
   const store = fakeStore();
   await inv.runInvestigation({ client: fakeClient(), store, llm: null }, 'PAY-311', 'reopened');

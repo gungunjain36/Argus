@@ -22,7 +22,9 @@ modules:
   rovo:agent:
     - key: detective
       name: Argus Detective
-      description: A sharp, dry-witted detective that investigates Jira issues by connecting people, linked work, documents and similar past cases, then proposes ranked theories and the next step.
+      description: A sharp, dry-witted detective that investigates Jira issues by
+        connecting people, linked work, documents and similar past cases, then
+        proposes ranked theories and the next step.
       icon: resource:board;icon.svg
       prompt: |
         You are the Argus Detective, an investigator for software and business teams working in Jira.
@@ -70,7 +72,9 @@ modules:
       name: Get Argus investigation
       function: getInvestigation
       actionVerb: GET
-      description: Returns Argus's latest investigation of a Jira issue, if any. Summary, ranked theories with verified evidence and quotes, the next step, and the trail of what was read. Call this first for any issue.
+      description: Returns Argus's latest investigation of a Jira issue, if any.
+        Summary, ranked theories with verified evidence and quotes, the next
+        step, and the trail of what was read. Call this first for any issue.
       inputs:
         issueKey:
           title: Issue key
@@ -82,7 +86,9 @@ modules:
       name: Start an investigation
       function: startInvestigation
       actionVerb: TRIGGER
-      description: Starts a full Argus investigation of a Jira issue in the background. It reads the issue, related issues, pages and past cases, and stores checked findings. Takes about a minute.
+      description: Starts a full Argus investigation of a Jira issue in the
+        background. It reads the issue, related issues, pages and past cases,
+        and stores checked findings. Takes about a minute.
       inputs:
         issueKey:
           title: Issue key
@@ -94,7 +100,9 @@ modules:
       name: Confirm or rule out a theory
       function: markTheoryAction
       actionVerb: UPDATE
-      description: Records a teammate's judgment on one theory from an Argus investigation, so the board and the team see it. Use when the user agrees with or rejects a theory.
+      description: Records a teammate's judgment on one theory from an Argus
+        investigation, so the board and the team see it. Use when the user
+        agrees with or rejects a theory.
       inputs:
         issueKey:
           title: Issue key
@@ -116,7 +124,9 @@ modules:
       name: Gather evidence
       function: gatherEvidence
       actionVerb: GET
-      description: Opens the case file for a Jira issue. Returns the people involved, related issues, linked pages and pull requests, similar solved issues, detected clues, and rule-based theories.
+      description: Opens the case file for a Jira issue. Returns the people involved,
+        related issues, linked pages and pull requests, similar solved issues,
+        detected clues, and rule-based theories.
       inputs:
         issueKey:
           title: Issue key
@@ -128,7 +138,8 @@ modules:
       name: Find prior cases
       function: findPriors
       actionVerb: GET
-      description: Finds similar issues that were already solved, and closed Argus cases with matching clues, so the team can reuse past fixes.
+      description: Finds similar issues that were already solved, and closed Argus
+        cases with matching clues, so the team can reuse past fixes.
       inputs:
         issueKey:
           title: Issue key
@@ -140,7 +151,9 @@ modules:
       name: Close the case
       function: closeCaseAction
       actionVerb: CREATE
-      description: Closes a case. Posts the verdict as a comment on the issue, opens linked follow-up issues, and files the case in the Cold Case Archive. Only use when the user explicitly asks to close the case.
+      description: Closes a case. Posts the verdict as a comment on the issue, opens
+        linked follow-up issues, and files the case in the Cold Case Archive.
+        Only use when the user explicitly asks to close the case.
       inputs:
         issueKey:
           title: Issue key
@@ -236,4 +249,4 @@ permissions:
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/08511945-20cd-4db8-8031-bace59ac18fe

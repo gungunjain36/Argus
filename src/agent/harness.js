@@ -119,8 +119,9 @@ function ruleFindings(board) {
  *   trigger    - 'reopened' | 'stalled' | 'manual'
  *   maxSteps   - tool-call budget (default 8)
  *   now        - () => ISO string, for tests
+ *   onProgress - optional async ({phase, steps, addedNodes, addedEdges}) callback, so a UI can watch the run live
  */
-async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8, now = () => new Date().toISOString() }) {
+async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8, now = () => new Date().toISOString(), onProgress }) {
   const ws = new Workspace(board, deps);
   const startedAt = now();
   const steps = [];
@@ -129,6 +130,16 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
   let mode = 'agent';
   let error = null;
   let revisions = 0;
+
+  // Progress reports must never break an investigation.
+  const report = async (phase) => {
+    if (!onProgress) return;
+    try {
+      await onProgress({ phase, steps, addedNodes: ws.addedNodes, addedEdges: ws.addedEdges });
+    } catch (e) {
+      /* ignore */
+    }
+  };
 
   const finish = () => {
     if (!findings || !findings.theories.length) {
@@ -184,6 +195,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
   const maxTurns = maxSteps + 4;
   let toolCalls = 0;
   let nudged = false;
+  await report('thinking');
 
   for (let turn = 0; turn < maxTurns && !findings; turn++) {
     const mustFinish = toolCalls >= maxSteps;
@@ -230,6 +242,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
       if (name === 'submit_findings') {
         const checked = checkFindings(ws, args);
         steps.push({ n: steps.length + 1, tool: name, thought, note: 'Submitted findings', cards: [], problems: checked.problems });
+        await report('checking');
         const usable = checked.findings.theories.length && checked.findings.nextStep;
         if (checked.problems.length && revisions < 1 && turn < maxTurns - 1) {
           revisions += 1;
@@ -257,6 +270,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
         cards: out.cards || [],
         error: out.error || undefined,
       });
+      await report('reading');
       reply(out.error ? `Error: ${out.error}` : out.text);
     }
     if (error) break;

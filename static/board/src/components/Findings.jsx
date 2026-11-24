@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const TRIGGER = { reopened: 'after it was reopened', stalled: 'because it went quiet', manual: 'on request' };
 const MODE = { agent: null, 'agent+rules': 'partly from rules', rules: 'rules only, no AI model on this site' };
@@ -12,6 +12,48 @@ export function ago(iso) {
   return d === 1 ? 'yesterday' : `${d} days ago`;
 }
 
+const NOW_DOING = {
+  queued: 'Queued. Starting in a few seconds…',
+  opening: 'Opening the case file…',
+  thinking: 'Studying the board…',
+  reading: 'Deciding what to read next…',
+  checking: 'Checking every claim against the evidence…',
+};
+
+/** The run in flight, as a checklist that grows step by step. */
+function LiveRun({ running }) {
+  const steps = (running.steps || []).filter((st) => st.tool !== 'submit_findings');
+  const checking = running.phase === 'checking';
+  return (
+    <div className="live-run" aria-live="polite">
+      <div className="live-run-head">
+        <span className="live-dot" aria-hidden="true" /> Argus is investigating
+        <span className="live-run-count">{steps.length ? `${steps.length} step${steps.length === 1 ? '' : 's'}` : ''}</span>
+      </div>
+      <ol className="live-steps">
+        <AnimatePresence initial={false}>
+          {steps.map((st) => (
+            <motion.li
+              key={st.n}
+              className={st.error ? 'is-wall' : ''}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <span className="tick" aria-hidden="true">{st.error ? '✕' : '✓'}</span>
+              {st.note}
+            </motion.li>
+          ))}
+        </AnimatePresence>
+        <li className="is-now">
+          <span className="spinner-lamp" aria-hidden="true" />
+          {checking ? NOW_DOING.checking : NOW_DOING[running.phase || running.state] || NOW_DOING.reading}
+        </li>
+      </ol>
+      <p className="live-run-hint">Watch the board: Argus lights up each card as it reads it.</p>
+    </div>
+  );
+}
+
 /** What Argus on Watch found: summary, cited theories, next step, and the controls around them. */
 export default function Findings({ inv, running, onRun, onFocus, focusId, onMark, pinnedId, onPin, onReplay, replaying, label, closed }) {
   if (!inv) {
@@ -19,7 +61,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
       <section className="findings findings-empty">
         <h2>Argus on Watch</h2>
         {running ? (
-          <p className="running"><span className="spinner-lamp" aria-hidden="true" /> Argus is investigating: reading the case, pulling threads…</p>
+          <LiveRun running={running} />
         ) : (
           <>
             <p className="empty">Argus investigates reopened and stalled issues on its own. This one hasn't been investigated yet.</p>
@@ -40,6 +82,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
           {MODE[inv.mode] ? ` · ${MODE[inv.mode]}` : ''}
         </span>
       </div>
+      {running && <LiveRun running={running} />}
       <p className="findings-summary">{inv.summary}</p>
 
       <ol className="theories agent-theories">
@@ -101,11 +144,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
         <button className="link-btn" onClick={onReplay} disabled={replaying}>
           {replaying ? 'Replaying…' : '▶ Replay the trail'}
         </button>
-        {running ? (
-          <span className="running-inline"><span className="spinner-lamp" aria-hidden="true" /> re-investigating…</span>
-        ) : (
-          !closed && <button className="link-btn" onClick={onRun}>Investigate again</button>
-        )}
+        {!running && !closed && <button className="link-btn" onClick={onRun}>Investigate again</button>}
       </div>
     </section>
   );
