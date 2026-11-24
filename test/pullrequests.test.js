@@ -117,3 +117,36 @@ test('a pull request the agent cannot read is a wall, not a crash', async () => 
   assert.match(inv.steps[0].note, /Hit a wall: .*private/);
   assert.match(inv.steps[1].note, /not a Bitbucket or GitHub pull request card/);
 });
+
+const { readLinkedPullRequest, sameLink } = require('../src/pullrequests');
+
+test('the board only reads pull requests linked from an issue the viewer can open', async () => {
+  const linked = 'https://bitbucket.org/acme/payments/pull-requests/482';
+  const asViewer = (links) => ({
+    requestJira: async (r) => {
+      const url = r.value || String(r);
+      if (/\/remotelink/.test(url)) return links ? { ok: true, status: 200, json: async () => links } : { ok: false, status: 404, text: async () => '' };
+      return { ok: false, status: 404, text: async () => '' };
+    },
+  });
+  let fetched = 0;
+  const fetchFn = async (url) => {
+    fetched += 1;
+    return { ok: true, status: 200, json: async () => (/diffstat|comments/.test(url) ? { values: [] } : { title: 'Drop legacy retry wrapper', state: 'MERGED' }) };
+  };
+  const opts = { fetch: fetchFn, env: { BITBUCKET_TOKEN: 't' } };
+  const links = [{ object: { url: `${linked}/` } }];
+
+  const pr = await readLinkedPullRequest(asViewer(links), 'pay-311', linked, opts);
+  assert.strictEqual(pr.title, 'Drop legacy retry wrapper');
+
+  await assert.rejects(readLinkedPullRequest(asViewer(links), 'PAY-311', 'https://bitbucket.org/acme/secret/pull-requests/9', opts), /isn't linked from PAY-311/);
+  await assert.rejects(readLinkedPullRequest(asViewer(null), 'PAY-311', linked, opts), /can't open PAY-311/, 'no access to the issue');
+  await assert.rejects(readLinkedPullRequest(asViewer(links), undefined, linked, opts), /Say which issue/);
+  const before = fetched;
+  await assert.rejects(readLinkedPullRequest(asViewer([]), 'PAY-311', linked, opts));
+  assert.strictEqual(fetched, before, 'the code host is never called for an unlinked pull request');
+
+  assert.ok(sameLink('https://bitbucket.org/a/b/pull-requests/1/', 'https://bitbucket.org/a/b/pull-requests/1?x=1'));
+  assert.ok(!sameLink('', ''));
+});

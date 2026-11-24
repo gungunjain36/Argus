@@ -103,3 +103,38 @@ test('a run in flight is redacted the same way', async () => {
   assert.strictEqual(out.steps[0].note, 'Followed the lead on a restricted issue');
   assert.doesNotMatch(JSON.stringify(out), /SEC-14|DEV-88|Vendor security review/);
 });
+
+test('a quote taken from a hidden page is dropped even when cited against a visible card', async () => {
+  const client = fakeClient();
+  const board = await cases.openCase(client, 'PAY-311', { store: fakeStore() });
+  const secret = 'never remove the wrapper before SDK v5';
+  const llm = scriptedLlm([
+    call('read_page', { card_id: 'page-901' }),
+    call('read_issue', { issue_key: 'PAY-311' }),
+    call('submit_findings', {
+      summary: 'x',
+      theories: [
+        {
+          text: 'A theory.',
+          confidence: 'high',
+          evidence: [
+            { card: 'victim', quote: secret }, // misattributed: really from page 901
+            { card: 'victim', quote: 'Started right after PR #482 merged.' }, // really from the case
+          ],
+        },
+      ],
+      next_step: { text: 'y' },
+    }),
+  ]);
+  const inv = await investigate({ board, llm, deps: { client } });
+  assert.strictEqual(inv.theories[0].evidence[0].from, 'page-901', 'the harness records the true source');
+  assert.strictEqual(inv.theories[0].evidence[1].from, 'victim');
+
+  const shown = await redactFor(viewer({ issues: ['PAY-311', 'DEV-88', 'PAY-212', 'PAY-305', 'PAY-190'], pages: [] }), inv, { victimKey: 'PAY-311' });
+  assert.ok(!JSON.stringify(shown).includes(secret), 'the hidden page never reaches the viewer');
+  assert.deepStrictEqual(shown.theories[0].evidence[0], { card: 'victim', quoteRestricted: true });
+  assert.strictEqual(shown.theories[0].evidence[1].quote, 'Started right after PR #482 merged.', 'visible quotes stay');
+
+  const everyone = await redactFor(viewer({ issues: ['PAY-311', 'DEV-88', 'PAY-212', 'PAY-305', 'PAY-190'], pages: ['901', '902'] }), inv, { victimKey: 'PAY-311' });
+  assert.strictEqual(everyone.theories[0].evidence[0].quote, secret, 'someone who can open the page still sees it');
+});

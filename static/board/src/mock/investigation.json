@@ -104,15 +104,18 @@
         },
         {
           "card": "victim",
-          "quote": "Started right after PR #482 merged."
+          "quote": "Started right after PR #482 merged.",
+          "from": "victim"
         },
         {
           "card": "prior-PAY-212",
-          "quote": "Fixed by wrapping gateway calls in bounded retries with jitter"
+          "quote": "Fixed by wrapping gateway calls in bounded retries with jitter",
+          "from": "prior-PAY-212"
         },
         {
           "card": "page-901",
-          "quote": "Action: never remove the wrapper before SDK v5."
+          "quote": "Action: never remove the wrapper before SDK v5.",
+          "from": "page-901"
         }
       ]
     },
@@ -124,7 +127,8 @@
       "evidence": [
         {
           "card": "issue-DEV-88",
-          "quote": "Waiting on the vendor security review (SEC-14)."
+          "quote": "Waiting on the vendor security review (SEC-14).",
+          "from": "issue-DEV-88"
         },
         {
           "card": "lead-DEV-88-issue-SEC-14"
@@ -139,7 +143,8 @@
       "evidence": [
         {
           "card": "person-a-marco",
-          "quote": "Gateway SLA changed last month too."
+          "quote": "Gateway SLA changed last month too.",
+          "from": "victim"
         }
       ]
     }
@@ -201,6 +206,62 @@
       "relation": "is blocked by"
     }
   ],
+  "cards": {
+    "prior-PAY-212": {
+      "kind": "prior",
+      "key": "PAY-212",
+      "url": "https://acme.atlassian.net/browse/PAY-212",
+      "title": "Gateway timeout spikes during checkout"
+    },
+    "page-901": {
+      "kind": "evidence",
+      "key": null,
+      "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/901",
+      "title": "Postmortem: PAY-212 gateway timeouts"
+    },
+    "issue-DEV-88": {
+      "kind": "witness",
+      "key": "DEV-88",
+      "url": "https://acme.atlassian.net/browse/DEV-88",
+      "title": "Upgrade gateway SDK to v5"
+    },
+    "lead-DEV-88-person-a-omar": {
+      "kind": "suspect",
+      "key": null,
+      "url": null,
+      "title": "Omar Haddad"
+    },
+    "lead-DEV-88-issue-SEC-14": {
+      "kind": "witness",
+      "key": "SEC-14",
+      "url": "https://acme.atlassian.net/browse/SEC-14",
+      "title": "Vendor security review for SDK v5"
+    },
+    "prior-PAY-190": {
+      "kind": "prior",
+      "key": "PAY-190",
+      "url": "https://acme.atlassian.net/browse/PAY-190",
+      "title": "Payments retry storm after deploy"
+    },
+    "link-1": {
+      "kind": "evidence",
+      "key": null,
+      "url": "https://bitbucket.org/acme/payments/pull-requests/482",
+      "title": "PR #482: Drop legacy retry wrapper"
+    },
+    "person-a-marco": {
+      "kind": "suspect",
+      "key": null,
+      "url": null,
+      "title": "Marco Silva"
+    },
+    "person-a-priya": {
+      "kind": "suspect",
+      "key": null,
+      "url": null,
+      "title": "Priya Nair"
+    }
+  },
   "notes": [
     {
       "id": "DEV-88-blocked",

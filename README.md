@@ -142,8 +142,17 @@ click around the site.
 
 ## Known limits
 
-- Background investigations run as the app, so findings can mention issues or pages that a given viewer can't open.
-- Bitbucket pull requests are read as links; their diffs and comments are not read yet.
+- **Permissions.** Background investigations run as the app, so before findings reach anyone they are checked
+  against what that viewer can open. Restricted issues and pages are redacted: their cards, keys, titles, and any
+  quote taken from them, even when the quote is cited against a card the viewer can see. What redaction can't
+  catch is Argus describing a restricted page in its own words (in a summary, theory or step note) without naming
+  or quoting it. Treat findings on sites with tight per-issue permissions with that in mind.
+- **Pull requests.** Argus reads Bitbucket and GitHub pull requests (description, files changed, review comments),
+  not the full diff. On the board, a pull request is read only when it is linked from an issue the viewer can open.
+  Private repositories need a read-only token: `forge variables set --encrypt BITBUCKET_TOKEN <token>` (or
+  `GITHUB_TOKEN`).
+- **Confluence write scope.** `write:page:confluence` is requested only so the evaluation tooling can seed scenario
+  pages. Argus itself never writes to Confluence.
 
 ## Contributing
 
