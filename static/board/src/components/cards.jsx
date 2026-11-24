@@ -135,7 +135,20 @@ export const PriorCard = memo(({ data }) => {
   );
 });
 
+/** A card Argus used that this viewer isn't allowed to open: it holds its place on the board, nothing more. */
+export const RestrictedCard = memo(({ data }) => (
+  <CardShell data={data} className="card-doc is-restricted" label="Restricted: you don't have access to this">
+    <div className="doc-type">
+      <span className="doc-icon" aria-hidden="true">🔒</span>
+      restricted
+    </div>
+    <div className="doc-title">{data.node.title}</div>
+    <div className="doc-meta">{data.node.subtitle}</div>
+  </CardShell>
+));
+
 export const nodeTypes = {
+  restricted: RestrictedCard,
   victim: VictimCard,
   suspect: SuspectCard,
   witness: WitnessCard,

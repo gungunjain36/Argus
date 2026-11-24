@@ -10,6 +10,22 @@ const cases = require('./cases');
 const inv = require('./investigations');
 const atl = require('./atlassian');
 const { createForgeLlm } = require('./agent/llm');
+const prs = require('./pullrequests');
+const { redactFor } = require('./visibility');
+const { makeEvalHandler, runSeedJob } = require('./evaluation');
+
+/** An investigation as this viewer may see it: issues and pages they can't open are redacted. */
+async function forViewer(found, issueKey) {
+  const victimKey = cases.normalizeKey(issueKey);
+  const client = api.asUser();
+  return {
+    investigation: await redactFor(client, found.investigation, { victimKey }),
+    running: await redactFor(client, found.running, { victimKey }),
+  };
+}
+
+/** Reads a linked pull request over the code host's REST API (see src/pullrequests.js). */
+const readPr = (url) => prs.readPullRequest(url, { fetch: api.fetch, env: process.env });
 
 const queue = new Queue({ key: 'argus-investigations' });
 
@@ -42,16 +58,29 @@ resolver.define('closeCase', async (req) =>
 
 resolver.define('listArchive', async () => cases.listArchive(kvs));
 
-resolver.define('getInvestigation', async (req) => inv.getInvestigation(kvs, issueKeyFrom(req)));
+resolver.define('readPullRequest', async (req) => {
+  try {
+    return { pr: prs.prSummary(await readPr(req.payload.url)) };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+resolver.define('getInvestigation', async (req) => {
+  const key = issueKeyFrom(req);
+  return forViewer(await inv.getInvestigation(kvs, key), key);
+});
 
 resolver.define('startInvestigation', async (req) => {
   const queued = await enqueue(issueKeyFrom(req), 'manual');
   return { queued };
 });
 
-resolver.define('markTheory', async (req) =>
-  inv.markTheory(kvs, issueKeyFrom(req), req.payload.theoryId, req.payload.status || null, req.context.accountId)
-);
+resolver.define('markTheory', async (req) => {
+  const key = issueKeyFrom(req);
+  const updated = await inv.markTheory(kvs, key, req.payload.theoryId, req.payload.status || null, req.context.accountId);
+  return (await forViewer({ investigation: updated, running: null }, key)).investigation;
+});
 
 exports.handler = resolver.getDefinitions();
 
@@ -70,17 +99,43 @@ exports.nightlySweep = async () => {
   for (const key of keys) await enqueue(key, 'stalled');
 };
 
-/** Queue consumer: runs one investigation. Long-running (see timeoutSeconds in the manifest). */
-const consumer = new Resolver();
-consumer.define('investigate', async ({ payload }) => {
+/** Queue consumer: runs one investigation (or, for the eval endpoint, seeds scenarios). Long-running (see timeoutSeconds). */
+// @forge/events v2+ calls the consumer as a plain function with the pushed event; its payload is event.body.
+exports.consumer = async (event) => {
+  const payload = (event && event.body) || {};
+  if (payload.job === 'seed') {
+    const { seedScenario, appCall } = require('./seeding');
+    const siteUrl = await atl.getSiteUrl(api.asApp());
+    await runSeedJob({ store: kvs, call: appCall(api), siteUrl, seedScenario, log: console.log }, payload);
+    return;
+  }
   const { issueKey, trigger } = payload || {};
   await inv.runInvestigation(
-    { client: api.asApp(), store: kvs, llm: createForgeLlm(), listArchive: () => cases.listArchive(kvs) },
+    { client: api.asApp(), store: kvs, llm: createForgeLlm(), listArchive: () => cases.listArchive(kvs), readPr },
     issueKey,
     trigger
   );
+};
+
+// ---- Evaluation (development only; see src/evaluation.js) -------------------------------------
+
+exports.evalTrigger = makeEvalHandler({
+  env: process.env,
+  store: kvs,
+  enqueueSeed: (job) => queue.push({ body: { job: 'seed', ...job } }),
+  enqueueRun: async (key) => {
+    await inv.markQueued(kvs, key, 'manual');
+    await queue.push({ body: { issueKey: cases.normalizeKey(key), trigger: 'manual' } });
+  },
+  getInvestigation: (key) => inv.getInvestigation(kvs, key),
+  listModels: async () => {
+    try {
+      return await require('@forge/llm').list();
+    } catch (e) {
+      return { error: e.message };
+    }
+  },
 });
-exports.consumer = consumer.getDefinitions();
 
 // ---- Rovo actions (some also exposed as MCP tools) ------------------------------------------
 // Rovo passes action inputs as top-level properties of the payload, with `context` alongside.
@@ -102,7 +157,7 @@ exports.gatherEvidence = async (payload) => {
 exports.getInvestigation = async (payload) => {
   try {
     const key = cases.normalizeKey(payload.issueKey);
-    const { investigation, running } = await inv.getInvestigation(kvs, key);
+    const { investigation, running } = await forViewer(await inv.getInvestigation(kvs, key), key);
     if (!investigation) {
       return running
         ? `Argus is investigating ${key} right now (${running.trigger}). Gather evidence meanwhile, or check back in a minute.`

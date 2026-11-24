@@ -150,6 +150,15 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
     } else if (!findings.nextStep) {
       findings.nextStep = ruleFindings(board).nextStep;
     }
+    // What each referenced card points to, so a viewer's permissions can be checked later.
+    const cards = {};
+    const refer = (id) => {
+      const n = id && id !== 'victim' && ws.node(id);
+      if (n && !cards[id]) cards[id] = { kind: n.kind, key: n.key || null, url: n.url || null, title: n.title || '' };
+    };
+    steps.forEach((s) => (s.cards || []).forEach(refer));
+    findings.theories.forEach((t) => (t.evidence || []).forEach((e) => refer(e.card)));
+    if (findings.nextStep) refer(findings.nextStep.owner);
     return {
       issueKey: board.victim.key,
       trigger,
@@ -162,6 +171,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
       nextStep: findings.nextStep,
       addedNodes: ws.addedNodes,
       addedEdges: ws.addedEdges,
+      cards,
       notes: ws.notes,
       usage,
       error,
@@ -283,8 +293,10 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
 /** Text the Rovo agent (and MCP clients) read. */
 function investigationBrief(inv, board) {
   const label = (id) => {
-    const n = (board && board.nodes.find((x) => x.id === id)) || (inv.addedNodes || []).find((x) => x.id === id);
-    return n ? (n.key ? `${n.key}` : n.title) : id;
+    const n =
+      (board && board.nodes.find((x) => x.id === id)) || (inv.addedNodes || []).find((x) => x.id === id) || (inv.cards && inv.cards[id]);
+    // Never fall back to the raw card id: it can contain an issue key the reader isn't allowed to see.
+    return n ? (n.key ? `${n.key}` : n.title) : 'an item on the board';
   };
   const when = String(inv.finishedAt || '').slice(0, 16).replace('T', ' ');
   const lines = [
@@ -302,6 +314,9 @@ function investigationBrief(inv, board) {
     `NEXT STEP: ${inv.nextStep ? inv.nextStep.text : 'none'}${inv.nextStep && inv.nextStep.owner ? ` (owner: ${label(inv.nextStep.owner)})` : ''}`,
     '',
     `TRAIL (${inv.steps.length} steps): ${inv.steps.map((s) => s.note).join(' -> ')}`,
+    ...(inv.redacted
+      ? ['', `NOTE: ${inv.redacted} item${inv.redacted === 1 ? '' : 's'} Argus used ${inv.redacted === 1 ? 'is' : 'are'} restricted for this user and ${inv.redacted === 1 ? 'was' : 'were'} redacted. Do not guess what ${inv.redacted === 1 ? 'it says' : 'they say'}.`]
+      : []),
   ];
   return lines.join('\n');
 }

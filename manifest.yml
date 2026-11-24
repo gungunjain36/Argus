@@ -197,15 +197,20 @@ modules:
   consumer:
     - key: investigation-consumer
       queue: argus-investigations
-      resolver:
-        function: investigator
-        method: investigate
+      function: investigator
 
   # Forge LLMs: the model behind the background investigator. Without it, Argus falls back to its rules.
   llm:
     - key: argus-llm
       model:
         - claude
+
+  # Developer-only evaluation endpoint. Answers only where ARGUS_EVAL_TOKEN is set (development), else 404.
+  webtrigger:
+    - key: argus-eval
+      function: evalTrigger
+      response:
+        type: dynamic
 
   function:
     - key: resolver
@@ -229,6 +234,8 @@ modules:
       handler: index.findPriors
     - key: closeCaseAction
       handler: index.closeCaseAction
+    - key: evalTrigger
+      handler: index.evalTrigger
 
 resources:
   - key: board
@@ -241,10 +248,18 @@ permissions:
     - read:jira-user
     - search:confluence
     - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
     - storage:app
   content:
     styles:
       - unsafe-inline
+  # Pull requests linked from Jira are read over the code hosts' REST APIs (see src/pullrequests.js).
+  external:
+    fetch:
+      backend:
+        - address: api.bitbucket.org
+        - address: api.github.com
 
 app:
   runtime:

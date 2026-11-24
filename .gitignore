@@ -3,3 +3,6 @@ static/board/node_modules/
 static/board/build/
 *.env
 .forge/
+
+# local evaluation token and results
+.eval/
