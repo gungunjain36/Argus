@@ -2,7 +2,7 @@
   "name": "argus",
   "version": "0.1.0",
   "private": true,
-  "description": "Argus: a detective's evidence board for Jira issues, with a Rovo detective agent.",
+  "description": "Argus: a detective's evidence board for Jira, with an autonomous investigator agent and a Rovo detective.",
   "license": "UNLICENSED",
   "type": "commonjs",
   "scripts": {
@@ -10,7 +10,9 @@
     "build:ui": "npm --prefix static/board run build",
     "dev:ui": "npm --prefix static/board run dev",
     "lint": "forge lint",
-    "deploy": "npm run build:ui && forge deploy"
+    "deploy": "npm run build:ui && forge deploy",
+    "seed": "node scripts/seed-demo.js",
+    "mock": "node scripts/make-mock.js"
   },
   "dependencies": {
     "@forge/api": "^8.4.0",

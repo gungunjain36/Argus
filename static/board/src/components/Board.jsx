@@ -114,7 +114,8 @@ function BoardInner({ caseData, onToast }) {
       const add = [];
       for (const [src, group] of bySource) {
         const from = ns.find((n) => n.id === src) || ns.find((n) => n.id === 'victim');
-        add.push(...layoutLead(from.position, group).map((p) => toFlowNode(p, 0.6)));
+        const around = [...ns, ...add].map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y }));
+        add.push(...layoutLead(from.position, group, around).map((p) => toFlowNode(p, 0.6)));
       }
       return [...ns, ...add.map((n) => ({ ...n, data: { ...n.data, agent: true } }))];
     });
@@ -128,7 +129,7 @@ function BoardInner({ caseData, onToast }) {
       return next;
     });
     // re-frame so the agent's new cards are on screen
-    setTimeout(() => flow.fitView({ padding: 0.06, duration: 600 }), 450);
+    setTimeout(() => flow.fitView({ padding: 0.12, duration: 600 }), 450);
   }, [inv, nodes.length, setNodes, setEdges, flow]);
 
   const focusIds = focus ? focus.ids : null;
@@ -207,7 +208,7 @@ function BoardInner({ caseData, onToast }) {
         ...lead.edges.filter((e) => fresh.some((f) => f.id === e.target)),
         ...reconnect.map((r) => ({ id: `${n.id}->${r.existing}`, source: n.id, target: r.existing, relation: relationOf(r.id) })),
       ].filter((e) => !edges.some((x) => x.id === e.id));
-      const placed = layoutLead(from.position, fresh);
+      const placed = layoutLead(from.position, fresh, nodes.map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y })));
       setNodes((ns) => [...ns, ...placed.map((p) => toFlowNode(p, 0.05))]);
       setEdges((es) => [...es, ...newEdges.map((e, i) => toFlowEdge(e, 0.25 + i * 0.08))]);
       setFollowed((s) => new Set(s).add(n.id));
