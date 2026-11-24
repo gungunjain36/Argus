@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import * as api from '../api.js';
+import { KIND_LABEL } from './cards.jsx';
+import { Avatar, Icon, IssueTypeIcon, Lozenge, Spinner, StatusLozenge } from './ui.jsx';
+
+const PR_STATE = { merged: 'success', open: 'inprogress', declined: 'removed', closed: 'removed', superseded: 'default' };
 
 /** The issue a link card hangs off: the lead it was found through (lead-DEV-88-link-7), else the case itself. */
 const linkedFrom = (node, caseNumber) => {
@@ -16,7 +20,7 @@ function PullRequest({ pr }) {
   return (
     <div className="pr-read">
       <div className="pr-meta">
-        <span className={`pr-state pr-${pr.state}`}>{pr.state || 'open'}</span>
+        <Lozenge appearance={PR_STATE[pr.state] || 'default'} bold>{pr.state || 'open'}</Lozenge>
         {pr.author && <span>by {pr.author}</span>}
         {pr.from && <span className="pr-branch">{pr.from} → {pr.to}</span>}
       </div>
@@ -46,13 +50,6 @@ function PullRequest({ pr }) {
   );
 }
 
-const KIND_LABEL = {
-  victim: 'The victim',
-  suspect: 'Suspect',
-  witness: 'Witness',
-  evidence: 'Evidence',
-  prior: 'Prior case',
-};
 
 /** Details for the selected card, with what you can do next. */
 export default function LeadDrawer({ node, caseNumber, onClose, onFollow, onAsk, onOpen, following, followed }) {
@@ -72,37 +69,44 @@ export default function LeadDrawer({ node, caseNumber, onClose, onFollow, onAsk,
       className={`drawer ${read && read.pr ? 'is-wide' : ''}`}
       role="dialog"
       aria-label={`${KIND_LABEL[node.kind]}: ${node.title}`}
-      initial={{ y: 40, opacity: 0 }}
+      initial={{ y: 12, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 40, opacity: 0 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+      exit={{ y: 12, opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
     >
-      <button className="drawer-x" onClick={onClose} aria-label="Close details">×</button>
-      <div className="drawer-kind">{KIND_LABEL[node.kind]}</div>
+      <button className="btn btn-subtle btn-icon drawer-x" onClick={onClose} aria-label="Close details"><Icon name="close" /></button>
+      <div className="eyebrow">{KIND_LABEL[node.kind]}</div>
       <div className="drawer-title">
+        {node.kind === 'suspect' && <Avatar name={node.title} src={node.avatar} id={node.accountId || node.id} size={24} />}
+        {node.key && <IssueTypeIcon type={node.issueType} iconUrl={node.issueTypeIcon} />}
         {node.key && <span className="drawer-key">{node.key}</span>}
-        {node.title}
+        <span>{node.title}</span>
       </div>
-      {node.subtitle && <div className="drawer-sub">{node.subtitle}</div>}
+      <div className="drawer-sub">
+        {node.key && <StatusLozenge node={node} />}
+        {node.subtitle && <span>{node.subtitle.charAt(0).toUpperCase() + node.subtitle.slice(1)}</span>}
+      </div>
       {node.kind === 'suspect' && typeof node.share === 'number' && (
         <div className="drawer-sub">{node.share}% of the activity on this case{node.last ? ` · last seen ${node.last.slice(0, 10)}` : ''}</div>
       )}
       {read && read.pr && <PullRequest pr={read.pr} />}
-      {read && read.error && <div className="drawer-sub pr-error">{read.error}</div>}
+      {read && read.error && (
+        <div className="section-message tone-warning"><Icon name="warning" /><span>{read.error}</span></div>
+      )}
       <div className="drawer-actions">
         {pr && !(read && read.pr) && (
-          <button className="btn btn-red btn-sm" onClick={readPr} disabled={read && read.loading}>
-            {read && read.loading ? 'Reading…' : 'Read the PR'}
+          <button className="btn btn-primary" onClick={readPr} disabled={read && read.loading}>
+            {read && read.loading ? <><Spinner size={14} /> Reading…</> : <><Icon name="branch" /> Read the PR</>}
           </button>
         )}
         {canFollow && (
-          <button className="btn btn-red btn-sm" onClick={onFollow} disabled={following || followed}>
-            {following ? 'Following…' : followed ? 'Lead followed' : 'Follow the lead'}
+          <button className="btn btn-primary" onClick={onFollow} disabled={following || followed}>
+            {following ? <><Spinner size={14} /> Following…</> : followed ? 'Lead followed' : 'Follow the lead'}
           </button>
         )}
-        <button className="btn btn-ink btn-sm" onClick={onAsk}>Ask about this</button>
+        <button className="btn btn-default" onClick={onAsk}><Icon name="chat" /> Ask about this</button>
         {node.url && (
-          <button className="btn btn-ghost btn-sm" onClick={onOpen}>Open ↗</button>
+          <button className="btn btn-subtle" onClick={onOpen}>Open <Icon name="external" /></button>
         )}
       </div>
     </motion.div>

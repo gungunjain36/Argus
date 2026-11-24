@@ -18,7 +18,7 @@ const dev88 = {
     description: 'SDK v5 adds built-in retries with backoff. v4 has none.',
     comment: { comments: [{ author: { accountId: 'a-omar', displayName: 'Omar Haddad' }, created: '2026-10-01T09:00:00.000+0000', body: 'Waiting on the vendor security review (SEC-14).' }] },
     issuelinks: [
-      { type: { inward: 'is blocked by', outward: 'blocks' }, inwardIssue: { key: 'SEC-14', fields: { summary: 'Vendor security review for SDK v5', status: st('In Review', 'indeterminate') } } },
+      { type: { inward: 'is blocked by', outward: 'blocks' }, inwardIssue: { key: 'SEC-14', fields: { summary: 'Vendor security review for SDK v5', status: st('In Review', 'indeterminate'), issuetype: { name: 'Task' } } } },
     ],
   },
   changelog: { histories: [] },

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ReactFlow, ReactFlowProvider, useNodesState, useEdgesState, useReactFlow, useNodesInitialized, Controls,
+  ReactFlow, ReactFlowProvider, useNodesState, useEdgesState, useReactFlow, useNodesInitialized, Controls, Background,
 } from '@xyflow/react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import { nodeTypes } from './cards.jsx';
@@ -9,6 +9,7 @@ import Notebook from './Notebook.jsx';
 import LeadDrawer from './LeadDrawer.jsx';
 import CloseCase from './CloseCase.jsx';
 import Findings from './Findings.jsx';
+import { Icon, Lozenge, Spinner } from './ui.jsx';
 import { layoutCase, layoutLead, rotationFor } from '../layout.js';
 import * as api from '../api.js';
 
@@ -59,7 +60,7 @@ function LiveCaption({ running }) {
       exit={{ opacity: 0 }}
     >
       <div className="trail-step">
-        <span className="live-dot" aria-hidden="true" /> Live{steps.length ? ` · step ${steps.length}` : ''}
+        <Spinner size={14} /> Investigating{steps.length ? ` · step ${steps.length}` : ''}
       </div>
       <motion.div key={reading ? last.n : running.phase || running.state} className="trail-note" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         {reading ? last.note : PHASE_TEXT[running.phase || running.state] || PHASE_TEXT.thinking}
@@ -83,6 +84,7 @@ function BoardInner({ caseData, onToast }) {
   const [closing, setClosing] = useState(false);
   const [closed, setClosed] = useState(caseData.closed || null);
   const [stamp, setStamp] = useState(false);
+  const shake = useAnimationControls();
   const [inv, setInv] = useState(null);
   const [running, setRunning] = useState(null);
   const [pollTick, setPollTick] = useState(0);
@@ -94,7 +96,6 @@ function BoardInner({ caseData, onToast }) {
   const shownStep = useRef(0);
   const runBaseline = useRef(null); // finishedAt of the investigation on file when the current run started
   const finishedTimer = useRef(null);
-  const shake = useAnimationControls();
 
   // Argus on Watch: load the latest investigation, and poll while one is running, fast enough to watch it work.
   useEffect(() => {
@@ -214,7 +215,7 @@ function BoardInner({ caseData, onToast }) {
       setFocus(null);
       onToast(
         inv
-          ? "Argus couldn't finish this investigation. The findings below are from the previous one. Try again in a minute."
+          ? "Argus couldn't finish this investigation. The findings in the notebook are from the previous run. Try again in a minute."
           : "Argus couldn't finish this investigation. The board and the rule hunches still work. Try again in a minute."
       );
       return;
@@ -227,7 +228,7 @@ function BoardInner({ caseData, onToast }) {
       setTimeout(() => flow.fitView({ nodes: [...ids, 'victim'].map((id) => ({ id })), padding: 0.35, maxZoom: 1, duration: 800 }), 300);
     }
     const n = inv.theories.length;
-    onToast(`Argus finished: ${n} ${n === 1 ? 'theory' : 'theories'}, with evidence. See the notebook.`);
+    onToast(`Argus finished: ${n} ${n === 1 ? 'theory' : 'theories'}, with evidence. See the notebook.`, 'success');
     // Not tied to this effect's cleanup: confirming a theory changes `inv` and would cancel the timer.
     clearTimeout(finishedTimer.current);
     finishedTimer.current = setTimeout(() => setJustFinished(null), 8000);
@@ -279,8 +280,8 @@ function BoardInner({ caseData, onToast }) {
   const ask = useCallback(
     async (prompt) => {
       const res = await api.askDetective(prompt);
-      if (res === 'mock') onToast(`In Jira, this opens Rovo chat with the Detective: “${prompt}”`);
-      else if (res === false) onToast("Rovo isn't switched on for this site, so the Detective can't talk yet. The clues and theories in the notebook still work.");
+      if (res === 'mock') onToast(`In Jira, this opens Rovo chat with the Detective: “${prompt}”`, 'info');
+      else if (res === false) onToast("Rovo isn't switched on for this site, so the Detective can't talk yet. The clues and theories in the notebook still work.", 'warning');
     },
     [onToast]
   );
@@ -318,7 +319,7 @@ function BoardInner({ caseData, onToast }) {
       setExtraNotes((xs) => [...lead.notes.map((note) => ({ ...note, id: `${n.key}-${note.id}`, clue: `${n.key}: ${note.clue}`, focus: [n.id] })), ...xs]);
       const frame = [n.id, ...fresh.map((f) => f.id), ...reconnect.map((r) => r.existing)];
       setTimeout(() => flow.fitView({ nodes: frame.map((id) => ({ id })), padding: 0.25, maxZoom: 0.95, duration: 700 }), 120);
-      if (!fresh.length && !reconnect.length) onToast(`${n.key} has no new leads. Dead end.`);
+      if (!fresh.length && !reconnect.length) onToast(`${n.key} has no new leads. Dead end.`, 'info');
       else if (reconnect.length) onToast(`New string: ${reconnect.length} lead${reconnect.length > 1 ? 's' : ''} from ${n.key} connect${reconnect.length > 1 ? '' : 's'} back to cards already on the board.`);
     } catch (e) {
       onToast(e.message || String(e));
@@ -402,13 +403,13 @@ function BoardInner({ caseData, onToast }) {
     });
     setClosing(false);
     setClosed(record);
-    setFocus(null);
-    setSelectedId(null);
     setStamp(true);
     shake.start({ x: [0, -7, 6, -4, 3, 0], transition: { duration: 0.45, delay: 0.32 } });
     setTimeout(() => setStamp(false), 2600);
+    setFocus(null);
+    setSelectedId(null);
     const called = record.agent ? (record.agent.hit ? ` Argus called it (theory ${record.agent.rank}).` : ' Argus missed this one.') : '';
-    onToast((record.followUps?.length ? `Filed. Follow-ups opened: ${record.followUps.join(', ')}.` : 'Filed in the Cold Case Archive.') + called);
+    onToast((record.followUps?.length ? `Filed. Follow-ups opened: ${record.followUps.join(', ')}.` : 'Filed in the Cold Case Archive.') + called, 'success');
   };
 
   const counts = Object.fromEntries(LEGEND.map(([k]) => [k, allNodes.filter((n) => n.kind === k).length]));
@@ -417,20 +418,18 @@ function BoardInner({ caseData, onToast }) {
   return (
     <div className="case-layout">
       <motion.section className="board" animate={shake} aria-label="Evidence board">
-        <div className="board-legend" aria-label="What's on the board">
+        <div className="board-toolbar" aria-label="What's on the board">
           {LEGEND.map(([k, label]) => (
             <span key={k} className={`legend legend-${k}`}>
               <i aria-hidden="true" />
-              {counts[k]} {label}
+              <b>{counts[k]}</b> {label}
             </span>
           ))}
-          <button className="link-btn on-cork" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }}>
-            Reset view
+          <button className="btn btn-subtle btn-compact" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }}>
+            <Icon name="refresh" size={14} /> Reset view
           </button>
           {running && (
-            <span className="live-badge" role="status">
-              <i aria-hidden="true" /> Argus is investigating
-            </span>
+            <Lozenge appearance="inprogress" bold className="live-badge">Argus is investigating</Lozenge>
           )}
         </div>
 
@@ -457,10 +456,9 @@ function BoardInner({ caseData, onToast }) {
           fitView
           proOptions={{ hideAttribution: false }}
         >
+          <Background variant="dots" gap={20} size={1.2} />
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
-
-        <div className={`lamp ${running ? 'is-searching' : ''}`} aria-hidden="true" />
 
         <AnimatePresence>
           {running ? (
@@ -474,7 +472,7 @@ function BoardInner({ caseData, onToast }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              <div className="trail-step">Case cracked · {justFinished.count} {justFinished.count === 1 ? 'theory' : 'theories'}</div>
+              <div className="trail-step"><Icon name="success" size={14} /> Case cracked · {justFinished.count} {justFinished.count === 1 ? 'theory' : 'theories'}</div>
               <div className="trail-note">{justFinished.text}</div>
               <div className="trail-thought">The evidence is lit up on the board. The full findings are in the notebook.</div>
             </motion.div>
@@ -495,6 +493,21 @@ function BoardInner({ caseData, onToast }) {
         </AnimatePresence>
 
         <AnimatePresence>
+          {stamp && (
+            <motion.div
+              className="big-stamp"
+              initial={{ scale: 3, opacity: 0, rotate: -24 }}
+              animate={{ scale: 1, opacity: 1, rotate: -12 }}
+              exit={{ opacity: 0, transition: { duration: 0.5 } }}
+              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+              role="status"
+            >
+              Case closed
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
           {selected && (
             <LeadDrawer
               key={selected.id}
@@ -510,20 +523,6 @@ function BoardInner({ caseData, onToast }) {
           )}
         </AnimatePresence>
 
-        <AnimatePresence>
-          {stamp && (
-            <motion.div
-              className="big-stamp"
-              initial={{ scale: 3.2, opacity: 0, rotate: -24 }}
-              animate={{ scale: 1, opacity: 1, rotate: -12 }}
-              exit={{ opacity: 0, transition: { duration: 0.5 } }}
-              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-              role="status"
-            >
-              Case closed
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.section>
 
       <Notebook

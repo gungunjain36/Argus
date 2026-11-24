@@ -40,29 +40,32 @@ export default function CloseCase({ caseData, pinned, onCancel, onSubmit }) {
   };
 
   return (
-    <div className="overlay" role="presentation" onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}>
+    <div className="blanket" role="presentation" onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}>
       <motion.form
-        className="verdict-sheet"
+        className="modal"
         role="dialog"
-        aria-label="Close the case"
+        aria-modal="true"
+        aria-labelledby="close-case-title"
         onSubmit={submit}
-        initial={{ y: 60, rotate: -2, opacity: 0 }}
-        animate={{ y: 0, rotate: -0.6, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+        initial={{ y: 16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
       >
-        <div className="sheet-head">
-          <span>Verdict · Case № {caseData.caseNumber}</span>
+        <div className="modal-head">
+          <h2 id="close-case-title">Verdict · Case № {caseData.caseNumber}</h2>
           <span className="sheet-file">Form CF-1</span>
         </div>
+        <div className="modal-body">
         <label className="field">
-          <span>What happened?</span>
+          <span>What happened? <i aria-hidden="true">*</i></span>
           <textarea
             value={verdict}
             onChange={(e) => setVerdict(e.target.value)}
             rows={3}
             autoFocus
-            placeholder="The root cause, in a sentence or two. (Tip: pin a theory in the notebook to start from it.)"
+            placeholder="The root cause, in a sentence or two."
           />
+          <small className="field-help">Tip: pin a theory in the notebook to start from it.</small>
         </label>
         <fieldset className="field">
           <legend>Follow-ups to open in Jira</legend>
@@ -83,16 +86,17 @@ export default function CloseCase({ caseData, pinned, onCancel, onSubmit }) {
             </div>
           ))}
           {followUps.length < 5 && (
-            <button type="button" className="link-btn" onClick={() => setFollowUps((xs) => [...xs, { text: '', on: true }])}>
-              + add a follow-up
+            <button type="button" className="btn btn-subtle btn-compact" onClick={() => setFollowUps((xs) => [...xs, { text: '', on: true }])}>
+              + Add follow-up
             </button>
           )}
         </fieldset>
-        <p className="sheet-note">Closing posts the verdict as a comment on {caseData.caseNumber} and files it in the Cold Case Archive.</p>
-        {error && <p className="sheet-error" role="alert">{error}</p>}
-        <div className="sheet-actions">
-          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Not yet</button>
-          <button type="submit" className="btn btn-red" disabled={busy}>{busy ? 'Filing…' : 'Stamp it closed'}</button>
+        <p className="field-help">Closing posts the verdict as a comment on {caseData.caseNumber}, opens the checked follow-ups, and files the case in the Cold Case Archive.</p>
+        {error && <div className="section-message tone-danger" role="alert"><span>{error}</span></div>}
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn btn-subtle" onClick={onCancel} disabled={busy}>Not yet</button>
+          <button type="submit" className="btn btn-danger" disabled={busy}>{busy ? 'Filing…' : 'Stamp it closed'}</button>
         </div>
       </motion.form>
     </div>

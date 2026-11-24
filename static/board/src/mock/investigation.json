@@ -170,6 +170,11 @@
       "key": "SEC-14",
       "title": "Vendor security review for SDK v5",
       "subtitle": "is blocked by · In Review",
+      "relation": "is blocked by",
+      "status": "In Review",
+      "statusCategory": "indeterminate",
+      "issueType": "Task",
+      "issueTypeIcon": null,
       "done": false,
       "url": "https://acme.atlassian.net/browse/SEC-14"
     }

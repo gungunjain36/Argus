@@ -27,7 +27,7 @@ const dev88 = buildCase({
       created: '2026-09-02T09:00:00.000+0000',
       updated: '2026-10-01T09:00:00.000+0000',
       issuelinks: [
-        { type: { inward: 'is blocked by', outward: 'blocks' }, inwardIssue: { key: 'SEC-14', fields: { summary: 'Vendor security review for SDK v5', status: st('In Review', 'indeterminate') } } },
+        { type: { inward: 'is blocked by', outward: 'blocks' }, inwardIssue: { key: 'SEC-14', fields: { summary: 'Vendor security review for SDK v5', status: st('In Review', 'indeterminate'), issuetype: { name: 'Task' } } } },
       ],
     },
   },

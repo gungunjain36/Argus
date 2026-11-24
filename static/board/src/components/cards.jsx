@@ -1,23 +1,31 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { motion } from 'framer-motion';
+import { Avatar, Icon, IssueTypeIcon, Lozenge, StatusLozenge } from './ui.jsx';
 
-const PIN_COLORS = { victim: '#c62828', suspect: '#1e88e5', witness: '#f9a825', evidence: '#43a047', prior: '#8e24aa' };
+export const KIND_LABEL = {
+  victim: 'Exhibit A · The victim',
+  suspect: 'Suspect',
+  witness: 'Witness',
+  evidence: 'Evidence',
+  prior: 'Prior case',
+  restricted: 'Restricted',
+};
 
-function Pin({ kind }) {
-  return <span className="pin" style={{ '--pin': PIN_COLORS[kind] || '#c62828' }} aria-hidden="true" />;
+/** A pushpin in the card's Atlassian accent color (see .pin-* in styles.css). */
+function Pin() {
+  return <span className="pin" aria-hidden="true" />;
 }
 
-/** Shared wrapper: drop-in animation, tilt, pushpin, focus/dim state, and a hidden handle at the pin. */
+/** Shared wrapper: pinned to the board at a slight tilt, with focus/dim state and hidden handles for the string. */
 function CardShell({ data, className, children, label }) {
   const { node, rot = 0, delay = 0, dimmed, focused, selected, agent } = data;
   return (
     <motion.div
-      className={`card ${className} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''} ${agent ? 'is-agent' : ''}`}
-      style={{ '--rot': `${rot}deg` }}
-      initial={{ opacity: 0, scale: 1.25, y: -28, rotate: rot * 3 }}
+      className={`card card-${node.kind} ${className || ''} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''}`}
+      initial={{ opacity: 0, scale: 1.15, y: -18, rotate: rot * 3 }}
       animate={{ opacity: 1, scale: 1, y: 0, rotate: rot }}
-      transition={{ type: 'spring', stiffness: 260, damping: 18, delay }}
+      transition={{ type: 'spring', stiffness: 260, damping: 20, delay }}
       role="button"
       tabIndex={0}
       aria-label={label}
@@ -28,62 +36,63 @@ function CardShell({ data, className, children, label }) {
         }
       }}
     >
-      <Handle type="target" position={Position.Top} className="pin-handle" isConnectable={false} />
-      <Handle type="source" position={Position.Top} className="pin-handle" isConnectable={false} />
-      <Pin kind={node.kind} />
+      <Handle type="target" position={Position.Top} className="card-handle" isConnectable={false} />
+      <Handle type="source" position={Position.Top} className="card-handle" isConnectable={false} />
+      <Pin />
+      {agent && (
+        <span className="found-by" title="Found by Argus while investigating">
+          <Icon name="sparkle" size={12} /> Found by Argus
+        </span>
+      )}
       {children}
     </motion.div>
   );
 }
 
-function initials(name) {
-  return String(name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+function IssueHead({ node }) {
+  return (
+    <div className="issue-head">
+      <IssueTypeIcon type={node.issueType} iconUrl={node.issueTypeIcon} size={14} />
+      <span className="case-key">{node.key}</span>
+      <StatusLozenge node={node} />
+    </div>
+  );
 }
 
-function hue(id) {
-  let h = 0;
-  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
+/** The case itself: a case file with an evidence label. */
 export const VictimCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} className="card-victim" label={`The victim: ${n.key}, ${n.title}`}>
-      <div className="victim-tag">Exhibit A · The victim</div>
-      <div className="victim-key">{n.key}</div>
-      <div className="victim-title">{n.title}</div>
-      <div className="victim-meta">{n.subtitle}</div>
-      {!!n.components?.length && (
-        <div className="chips">
-          {n.components.map((c) => (
-            <span key={c} className="chip">{c}</span>
-          ))}
-        </div>
-      )}
+    <CardShell data={data} label={`The victim: ${n.key}, ${n.title}`}>
+      <div className="exhibit">{KIND_LABEL.victim}</div>
+      <IssueHead node={n} />
+      <div className="card-title is-large">{n.title}</div>
+      <div className="card-meta">
+        {n.priority && <span>{n.priority} priority</span>}
+        {(n.components || []).map((c) => (
+          <span key={c} className="tag">{c}</span>
+        ))}
+      </div>
       {data.closed && <div className="mini-stamp">Case closed</div>}
     </CardShell>
   );
 });
 
+/** People: a polaroid. */
 export const SuspectCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} className="card-polaroid" label={`Suspect: ${n.title}, ${n.subtitle}`}>
-      <div className="photo" style={{ '--h': hue(n.id) }}>
-        {n.avatar ? <img src={n.avatar} alt="" /> : <span>{initials(n.title)}</span>}
+    <CardShell data={data} label={`Suspect: ${n.title}, ${n.subtitle}`}>
+      <div className="photo">
+        <Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={56} />
       </div>
       <div className="polaroid-caption">
-        <div className="name">{n.title}</div>
-        <div className="role">{n.subtitle}</div>
+        <div className="card-title">{n.title}</div>
+        <div className="card-sub">{n.subtitle}</div>
         {typeof n.share === 'number' && (
-          <div className="share" title={`${n.share}% of activity on this issue`}>
-            <span style={{ width: `${n.share}%` }} />
+          <div className="share" title={`${n.share}% of the activity on this issue`}>
+            <span className="share-bar"><span style={{ width: `${n.share}%` }} /></span>
+            <span className="share-num">{n.share}%</span>
           </div>
         )}
       </div>
@@ -91,45 +100,56 @@ export const SuspectCard = memo(({ data }) => {
   );
 });
 
+/** Related issues: a ruled index card. */
 export const WitnessCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} className={`card-index ${n.done ? 'is-done' : ''}`} label={`Witness: ${n.key}, ${n.title}`}>
-      <div className="index-top">
-        <span className="index-key">{n.key}</span>
-        <span className="index-rel">{n.subtitle}</span>
+    <CardShell data={data} label={`Witness: ${n.key}, ${n.title}`}>
+      <div className="index-lines">
+        <IssueHead node={n} />
+        <div className="card-title">{n.title}</div>
+        <div className="card-foot">
+          <span className="relation">{n.relation || (n.subtitle || '').split(' · ')[0]}</span>
+          <span className={`lead-hint ${data.followed ? 'is-done' : ''}`}>{data.followed ? 'lead followed' : 'follow the lead →'}</span>
+        </div>
       </div>
-      <div className="index-title">{n.title}</div>
-      <div className="lead-hint">{data.followed ? 'lead followed' : 'follow the lead →'}</div>
     </CardShell>
   );
 });
 
-const EVIDENCE_ICON = { 'pull request': '⑂', page: '¶', link: '↗' };
+const EVIDENCE_LOOK = {
+  'pull request': { icon: 'branch', label: 'Pull request' },
+  page: { icon: 'page', label: 'Page' },
+  link: { icon: 'link', label: 'Link' },
+};
 
+/** Pages, pull requests and links: a sheet of paper with a folded corner. */
 export const EvidenceCard = memo(({ data }) => {
   const n = data.node;
+  const look = EVIDENCE_LOOK[n.evidenceType] || EVIDENCE_LOOK.link;
   return (
-    <CardShell data={data} className="card-doc" label={`Evidence (${n.evidenceType}): ${n.title}`}>
+    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`}>
       <div className="doc-type">
-        <span className="doc-icon" aria-hidden="true">{EVIDENCE_ICON[n.evidenceType] || '↗'}</span>
-        {n.evidenceType}
+        <Icon name={look.icon} size={14} /> {look.label}
       </div>
-      <div className="doc-title">{n.title}</div>
-      {n.subtitle && n.subtitle !== n.evidenceType && <div className="doc-meta">{n.subtitle}</div>}
+      <div className="card-title">{n.title}</div>
+      {n.subtitle && n.subtitle !== n.evidenceType && <div className="card-sub">{n.subtitle.replace(/^page · /, '')}</div>}
     </CardShell>
   );
 });
 
+/** Similar solved issues: a manila case folder. */
 export const PriorCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} className="card-folder" label={`Prior case: ${n.key}, ${n.title}`}>
+    <CardShell data={data} label={`Prior case: ${n.key}, ${n.title}`}>
       <div className="folder-tab">Prior · {n.resolved ? `solved ${n.resolved.slice(0, 10)}` : 'on file'}</div>
       <div className="folder-body">
-        <div className="folder-key">{n.key}</div>
-        <div className="folder-title">{n.title}</div>
-        {!!n.sharedComponents?.length && <div className="folder-match">same {n.sharedComponents.join(', ')}</div>}
+        <IssueHead node={{ ...n, status: n.status || 'Done', statusCategory: n.statusCategory || 'done' }} />
+        <div className="card-title">{n.title}</div>
+        {!!n.sharedComponents?.length && (
+          <div className="card-foot"><Lozenge appearance="new">Same {n.sharedComponents.join(', ')}</Lozenge></div>
+        )}
       </div>
     </CardShell>
   );
@@ -137,13 +157,10 @@ export const PriorCard = memo(({ data }) => {
 
 /** A card Argus used that this viewer isn't allowed to open: it holds its place on the board, nothing more. */
 export const RestrictedCard = memo(({ data }) => (
-  <CardShell data={data} className="card-doc is-restricted" label="Restricted: you don't have access to this">
-    <div className="doc-type">
-      <span className="doc-icon" aria-hidden="true">🔒</span>
-      restricted
-    </div>
-    <div className="doc-title">{data.node.title}</div>
-    <div className="doc-meta">{data.node.subtitle}</div>
+  <CardShell data={{ ...data, node: { ...data.node, kind: 'restricted' } }} label="Restricted: you don't have access to this">
+    <div className="doc-type"><Icon name="lock" size={14} /> Restricted</div>
+    <div className="card-title">{data.node.title}</div>
+    <div className="card-sub">{data.node.subtitle}</div>
   </CardShell>
 ));
 
