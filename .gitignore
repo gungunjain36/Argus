@@ -1,0 +1,5 @@
+node_modules/
+static/board/node_modules/
+static/board/build/
+*.env
+.forge/

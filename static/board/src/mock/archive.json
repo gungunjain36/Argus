@@ -1,0 +1,22 @@
+[
+  {
+    "key": "PAY-212",
+    "title": "Gateway timeout spikes during checkout",
+    "verdict": "Connection pool exhausted when the gateway slowed down; added bounded retries with jitter.",
+    "followUps": [
+      "PAY-215"
+    ],
+    "closedAt": "2026-08-14T13:00:00.000Z",
+    "components": [
+      "gateway"
+    ]
+  },
+  {
+    "key": "PAY-190",
+    "title": "Payments retry storm after deploy",
+    "verdict": "Unbounded retries amplified a deploy blip. Capped retries at 3.",
+    "followUps": [],
+    "closedAt": "2026-06-02T10:00:00.000Z",
+    "components": []
+  }
+]

@@ -1,0 +1,87 @@
+{
+  "DEV-88": {
+    "from": "issue-DEV-88",
+    "nodes": [
+      {
+        "id": "lead-DEV-88-person-a-omar",
+        "kind": "suspect",
+        "title": "Omar Haddad",
+        "subtitle": "assignee",
+        "avatar": null,
+        "accountId": "a-omar",
+        "share": 50,
+        "last": null
+      },
+      {
+        "id": "lead-DEV-88-person-a-lena",
+        "kind": "suspect",
+        "title": "Lena Park",
+        "subtitle": "reporter",
+        "avatar": null,
+        "accountId": "a-lena",
+        "share": 50,
+        "last": "2026-09-02T09:00:00.000+0000"
+      },
+      {
+        "id": "lead-DEV-88-issue-SEC-14",
+        "kind": "witness",
+        "key": "SEC-14",
+        "title": "Vendor security review for SDK v5",
+        "subtitle": "is blocked by · In Review",
+        "done": false,
+        "url": "https://acme.atlassian.net/browse/SEC-14"
+      },
+      {
+        "id": "lead-DEV-88-link-7",
+        "kind": "evidence",
+        "evidenceType": "page",
+        "title": "Gateway SDK v5 migration notes",
+        "subtitle": "page",
+        "url": "https://acme.atlassian.net/wiki/spaces/PLAT/pages/77"
+      }
+    ],
+    "edges": [
+      {
+        "id": "lead-DEV-88-e-person-a-omar",
+        "source": "issue-DEV-88",
+        "target": "lead-DEV-88-person-a-omar",
+        "relation": "owns it"
+      },
+      {
+        "id": "lead-DEV-88-e-person-a-lena",
+        "source": "issue-DEV-88",
+        "target": "lead-DEV-88-person-a-lena",
+        "relation": "reported it"
+      },
+      {
+        "id": "lead-DEV-88-e-issue-SEC-14",
+        "source": "issue-DEV-88",
+        "target": "lead-DEV-88-issue-SEC-14",
+        "relation": "is blocked by"
+      },
+      {
+        "id": "lead-DEV-88-e-link-7",
+        "source": "issue-DEV-88",
+        "target": "lead-DEV-88-link-7",
+        "relation": "documented in"
+      }
+    ],
+    "notes": [
+      {
+        "id": "blocked",
+        "clue": "Held hostage by SEC-14, still unresolved.",
+        "focus": [
+          "issue-SEC-14"
+        ]
+      },
+      {
+        "id": "cold",
+        "clue": "Gone cold: no movement for 52 days.",
+        "focus": [
+          "victim"
+        ]
+      }
+    ],
+    "opening": "DEV-88. Somebody's got this case tied up. Held hostage by SEC-14, still unresolved."
+  }
+}

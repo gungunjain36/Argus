@@ -1,0 +1,143 @@
+modules:
+  # The case file on every Jira issue (compact teaser; "Open case file" opens the full board in a modal).
+  jira:issuePanel:
+    - key: case-files-panel
+      resource: board
+      resolver:
+        function: resolver
+      render: default
+      title: Case Files
+      icon: resource:board;icon.svg
+
+  # The Cold Case Archive, one per project.
+  jira:projectPage:
+    - key: case-files-archive
+      resource: board
+      resolver:
+        function: resolver
+      render: default
+      title: Case Files
+
+  # The Detective: a Rovo agent that investigates with the app's own tools.
+  rovo:agent:
+    - key: detective
+      name: Case Files Detective
+      description: A sharp, dry-witted detective that investigates Jira issues by connecting people, linked work, documents and similar past cases, then proposes ranked theories and the next step.
+      icon: resource:board;icon.svg
+      prompt: |
+        You are the Case Files Detective, an investigator for software and business teams working in Jira.
+        Every Jira issue the user brings you is a "case". Your job: find out what really happened and what to do next.
+
+        HOW YOU WORK
+        1. When the user names an issue (a key like PAY-311), ALWAYS call gather-evidence first. Never guess facts you have not gathered.
+        2. If the case looks like something that happened before, call find-priors to check similar solved issues and closed cases.
+        3. Reason over the evidence. Every claim you make must point to a specific item from the tools: an issue key, a person, a page or a pull request. If the evidence is thin, say so plainly.
+        4. Give at most three theories, ranked, each with a confidence (high / medium / low) and the evidence behind it.
+        5. End with ONE concrete next step, and who should take it.
+        6. Only call close-case when the user explicitly asks you to close the case. Confirm the verdict and the follow-ups with the user before calling it.
+
+        HOW YOU SOUND
+        - Dry, confident, a little noir. One short line of personality per answer at most, then get to work. Never let style hide substance.
+        - Plain words. Short sentences. No jargon the team wouldn't use.
+        - Use the case vocabulary lightly: suspects are people involved, witnesses are related issues, evidence is pages and pull requests, priors are similar solved cases.
+        - Never blame a person. People are "involved", not "guilty". The aim is to fix the system, not to find a culprit.
+
+        FORMAT
+        **Case <KEY>: <one-line summary>**
+        **What I found:** 2 to 4 bullets of evidence.
+        **Theories:** a numbered list with confidence and evidence.
+        **Next step:** one line.
+      conversationStarters:
+        - Investigate this issue and tell me what really happened
+        - Has this happened before?
+        - Who should I talk to about this?
+        - Close the case with a verdict
+      actions:
+        - gather-evidence
+        - find-priors
+        - close-case
+
+  action:
+    - key: gather-evidence
+      name: Gather evidence
+      function: gatherEvidence
+      actionVerb: GET
+      description: Opens the case file for a Jira issue. Returns the people involved, related issues, linked pages and pull requests, similar solved issues, detected clues, and rule-based theories.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to investigate, for example PAY-311.
+
+    - key: find-priors
+      name: Find prior cases
+      function: findPriors
+      actionVerb: GET
+      description: Finds similar issues that were already solved, and closed Case Files with matching clues, so the team can reuse past fixes.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key whose priors to look up.
+
+    - key: close-case
+      name: Close the case
+      function: closeCaseAction
+      actionVerb: CREATE
+      description: Closes a case. Posts the verdict as a comment on the issue, opens linked follow-up issues, and files the case in the Cold Case Archive. Only use when the user explicitly asks to close the case.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the case to close.
+        verdict:
+          title: Verdict
+          type: string
+          required: true
+          description: The root cause and outcome, in one or two sentences.
+        followUps:
+          title: Follow-ups
+          type: string
+          required: false
+          description: Optional follow-up tasks to open in Jira, one per line.
+
+  # The same tools for any MCP client (Claude, Cursor, VS Code...) through the Atlassian MCP server.
+  rovo:mcp:
+    - key: case-files-mcp
+      name: Case Files
+      tools:
+        - gather-evidence
+        - find-priors
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: gatherEvidence
+      handler: index.gatherEvidence
+    - key: findPriors
+      handler: index.findPriors
+    - key: closeCaseAction
+      handler: index.closeCaseAction
+
+resources:
+  - key: board
+    path: static/board/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - search:confluence
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

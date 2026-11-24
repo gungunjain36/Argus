@@ -1,0 +1,310 @@
+{
+  "caseNumber": "PAY-311",
+  "victim": {
+    "id": "victim",
+    "kind": "victim",
+    "key": "PAY-311",
+    "title": "Checkout payments failing with gateway timeout after retry change",
+    "subtitle": "Bug · In Progress · Highest",
+    "status": "In Progress",
+    "statusCategory": "indeterminate",
+    "created": "2026-11-20T09:12:00.000+0000",
+    "updated": "2026-11-22T16:40:00.000+0000",
+    "url": "https://acme.atlassian.net/browse/PAY-311",
+    "components": [
+      "checkout",
+      "gateway"
+    ],
+    "labels": [
+      "incident",
+      "payments"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "victim",
+      "kind": "victim",
+      "key": "PAY-311",
+      "title": "Checkout payments failing with gateway timeout after retry change",
+      "subtitle": "Bug · In Progress · Highest",
+      "status": "In Progress",
+      "statusCategory": "indeterminate",
+      "created": "2026-11-20T09:12:00.000+0000",
+      "updated": "2026-11-22T16:40:00.000+0000",
+      "url": "https://acme.atlassian.net/browse/PAY-311",
+      "components": [
+        "checkout",
+        "gateway"
+      ],
+      "labels": [
+        "incident",
+        "payments"
+      ]
+    },
+    {
+      "id": "person-a-priya",
+      "kind": "suspect",
+      "title": "Priya Nair",
+      "subtitle": "assignee, commenter, changed things",
+      "avatar": null,
+      "accountId": "a-priya",
+      "share": 45,
+      "last": "2026-11-22T16:40:00.000+0000"
+    },
+    {
+      "id": "person-a-sam",
+      "kind": "suspect",
+      "title": "Sam Okafor",
+      "subtitle": "reporter, commenter, changed things",
+      "avatar": null,
+      "accountId": "a-sam",
+      "share": 27,
+      "last": "2026-11-20T09:20:00.000+0000"
+    },
+    {
+      "id": "person-a-marco",
+      "kind": "suspect",
+      "title": "Marco Silva",
+      "subtitle": "commenter, changed things",
+      "avatar": null,
+      "accountId": "a-marco",
+      "share": 18,
+      "last": "2026-11-21T12:00:00.000+0000"
+    },
+    {
+      "id": "person-a-lena",
+      "kind": "suspect",
+      "title": "Lena Park",
+      "subtitle": "changed things",
+      "avatar": null,
+      "accountId": "a-lena",
+      "share": 9,
+      "last": "2026-11-20T09:55:00.000+0000"
+    },
+    {
+      "id": "issue-DEV-88",
+      "kind": "witness",
+      "key": "DEV-88",
+      "title": "Upgrade gateway SDK to v5",
+      "subtitle": "is blocked by · To Do",
+      "done": false,
+      "url": "https://acme.atlassian.net/browse/DEV-88"
+    },
+    {
+      "id": "issue-PAY-305",
+      "kind": "witness",
+      "key": "PAY-305",
+      "title": "Remove legacy retry wrapper",
+      "subtitle": "relates to · Done",
+      "done": true,
+      "url": "https://acme.atlassian.net/browse/PAY-305"
+    },
+    {
+      "id": "link-1",
+      "kind": "evidence",
+      "evidenceType": "pull request",
+      "title": "PR #482: Drop legacy retry wrapper",
+      "subtitle": "pull request",
+      "url": "https://bitbucket.org/acme/payments/pull-requests/482"
+    },
+    {
+      "id": "link-2",
+      "kind": "evidence",
+      "evidenceType": "page",
+      "title": "Decision: retry policy for gateway calls",
+      "subtitle": "page",
+      "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/123/Retry+policy"
+    },
+    {
+      "id": "page-901",
+      "kind": "evidence",
+      "evidenceType": "page",
+      "title": "Postmortem: PAY-212 gateway timeouts",
+      "subtitle": "page · edited 2026-08-20",
+      "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/901"
+    },
+    {
+      "id": "page-902",
+      "kind": "evidence",
+      "evidenceType": "page",
+      "title": "Runbook: payments gateway",
+      "subtitle": "page · edited 2026-10-01",
+      "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/902"
+    },
+    {
+      "id": "prior-PAY-212",
+      "kind": "prior",
+      "key": "PAY-212",
+      "title": "Gateway timeout spikes during checkout",
+      "subtitle": "Done · solved 2026-08-14",
+      "resolved": "2026-08-14T13:00:00.000+0000",
+      "sharedComponents": [
+        "gateway"
+      ],
+      "url": "https://acme.atlassian.net/browse/PAY-212"
+    },
+    {
+      "id": "prior-PAY-190",
+      "kind": "prior",
+      "key": "PAY-190",
+      "title": "Payments retry storm after deploy",
+      "subtitle": "Done · solved 2026-06-02",
+      "resolved": "2026-06-02T10:00:00.000+0000",
+      "sharedComponents": [],
+      "url": "https://acme.atlassian.net/browse/PAY-190"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-person-a-priya",
+      "source": "victim",
+      "target": "person-a-priya",
+      "relation": "owns it"
+    },
+    {
+      "id": "e-person-a-sam",
+      "source": "victim",
+      "target": "person-a-sam",
+      "relation": "reported it"
+    },
+    {
+      "id": "e-person-a-marco",
+      "source": "victim",
+      "target": "person-a-marco",
+      "relation": "involved"
+    },
+    {
+      "id": "e-person-a-lena",
+      "source": "victim",
+      "target": "person-a-lena",
+      "relation": "involved"
+    },
+    {
+      "id": "e-issue-DEV-88",
+      "source": "victim",
+      "target": "issue-DEV-88",
+      "relation": "is blocked by"
+    },
+    {
+      "id": "e-issue-PAY-305",
+      "source": "victim",
+      "target": "issue-PAY-305",
+      "relation": "relates to"
+    },
+    {
+      "id": "e-link-1",
+      "source": "victim",
+      "target": "link-1",
+      "relation": "changed by"
+    },
+    {
+      "id": "e-link-2",
+      "source": "victim",
+      "target": "link-2",
+      "relation": "documented in"
+    },
+    {
+      "id": "e-page-901",
+      "source": "victim",
+      "target": "page-901",
+      "relation": "discussed in"
+    },
+    {
+      "id": "e-page-902",
+      "source": "victim",
+      "target": "page-902",
+      "relation": "discussed in"
+    },
+    {
+      "id": "e-prior-PAY-212",
+      "source": "victim",
+      "target": "prior-PAY-212",
+      "relation": "looks like"
+    },
+    {
+      "id": "e-prior-PAY-190",
+      "source": "victim",
+      "target": "prior-PAY-190",
+      "relation": "looks like"
+    }
+  ],
+  "notes": [
+    {
+      "id": "deja-vu",
+      "clue": "Déjà vu: PAY-212 looked just like this and was solved on 2026-08-14.",
+      "focus": [
+        "prior-PAY-212"
+      ]
+    },
+    {
+      "id": "blocked",
+      "clue": "Held hostage by DEV-88, still unresolved.",
+      "focus": [
+        "issue-DEV-88"
+      ]
+    },
+    {
+      "id": "reopened",
+      "clue": "Came back from the dead: reopened by Priya Nair on 2026-11-21.",
+      "focus": [
+        "victim"
+      ]
+    },
+    {
+      "id": "hot-potato",
+      "clue": "Hot potato: reassigned 3 times.",
+      "focus": [
+        "person-a-priya",
+        "person-a-sam",
+        "person-a-marco",
+        "person-a-lena"
+      ]
+    }
+  ],
+  "theories": [
+    {
+      "id": "theory-deja-vu",
+      "rank": 1,
+      "confidence": 95,
+      "text": "Start with how PAY-212 was fixed. Check whether that fix still holds.",
+      "because": "Déjà vu: PAY-212 looked just like this and was solved on 2026-08-14.",
+      "focus": [
+        "prior-PAY-212"
+      ]
+    },
+    {
+      "id": "theory-blocked",
+      "rank": 2,
+      "confidence": 90,
+      "text": "Nothing moves until DEV-88 does. Lean on its owner.",
+      "because": "Held hostage by DEV-88, still unresolved.",
+      "focus": [
+        "issue-DEV-88"
+      ]
+    },
+    {
+      "id": "theory-reopened",
+      "rank": 3,
+      "confidence": 80,
+      "text": "The first fix treated a symptom, not the cause.",
+      "because": "Came back from the dead: reopened by Priya Nair on 2026-11-21.",
+      "focus": [
+        "victim"
+      ]
+    }
+  ],
+  "opening": "PAY-311. I've seen this one before. Déjà vu: PAY-212 looked just like this and was solved on 2026-08-14.",
+  "stats": {
+    "suspects": 4,
+    "witnesses": 2,
+    "evidence": 4,
+    "priors": 2
+  },
+  "keywords": [
+    "checkout",
+    "gateway",
+    "payments",
+    "timeout",
+    "retry"
+  ]
+}
