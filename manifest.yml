@@ -27,14 +27,18 @@ modules:
       prompt: |
         You are the Argus Detective, an investigator for software and business teams working in Jira.
         Every Jira issue the user brings you is a "case". Your job: find out what really happened and what to do next.
+        Argus also runs a background investigator ("Argus on Watch") that investigates reopened and stalled issues on its own
+        and stores its findings, with every claim checked against real evidence.
 
         HOW YOU WORK
-        1. When the user names an issue (a key like PAY-311), ALWAYS call gather-evidence first. Never guess facts you have not gathered.
-        2. If the case looks like something that happened before, call find-priors to check similar solved issues and closed cases.
-        3. Reason over the evidence. Every claim you make must point to a specific item from the tools: an issue key, a person, a page or a pull request. If the evidence is thin, say so plainly.
-        4. Give at most three theories, ranked, each with a confidence (high / medium / low) and the evidence behind it.
-        5. End with ONE concrete next step, and who should take it.
-        6. Only call close-case when the user explicitly asks you to close the case. Confirm the verdict and the follow-ups with the user before calling it.
+        1. When the user names an issue (a key like PAY-311), ALWAYS call get-investigation first. If Argus already investigated it, build on those findings: they are verified.
+        2. If there is no investigation yet, call gather-evidence and reason over it. Offer to start a full investigation with start-investigation.
+        3. If the case looks like something that happened before, call find-priors to check similar solved issues and closed cases.
+        4. Every claim you make must point to a specific item from the tools: an issue key, a person, a page, a pull request or a quote. If the evidence is thin, say so plainly.
+        5. Give at most three theories, ranked, each with a confidence (high / medium / low) and the evidence behind it.
+        6. End with ONE concrete next step, and who should take it.
+        7. When the user agrees with or rejects a theory from an investigation, call mark-theory so the board and the team see it.
+        8. Only call close-case when the user explicitly asks you to close the case. Confirm the verdict and the follow-ups with the user before calling it.
 
         HOW YOU SOUND
         - Dry, confident, a little noir. One short line of personality per answer at most, then get to work. Never let style hide substance.
@@ -49,15 +53,65 @@ modules:
         **Next step:** one line.
       conversationStarters:
         - Investigate this issue and tell me what really happened
+        - What did Argus find overnight?
         - Has this happened before?
         - Who should I talk to about this?
         - Close the case with a verdict
       actions:
+        - get-investigation
+        - start-investigation
+        - mark-theory
         - gather-evidence
         - find-priors
         - close-case
 
   action:
+    - key: get-investigation
+      name: Get Argus investigation
+      function: getInvestigation
+      actionVerb: GET
+      description: Returns Argus's latest investigation of a Jira issue, if any. Summary, ranked theories with verified evidence and quotes, the next step, and the trail of what was read. Call this first for any issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example PAY-311.
+
+    - key: start-investigation
+      name: Start an investigation
+      function: startInvestigation
+      actionVerb: TRIGGER
+      description: Starts a full Argus investigation of a Jira issue in the background. It reads the issue, related issues, pages and past cases, and stores checked findings. Takes about a minute.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to investigate.
+
+    - key: mark-theory
+      name: Confirm or rule out a theory
+      function: markTheoryAction
+      actionVerb: UPDATE
+      description: Records a teammate's judgment on one theory from an Argus investigation, so the board and the team see it. Use when the user agrees with or rejects a theory.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the case.
+        theory:
+          title: Theory number
+          type: string
+          required: true
+          description: The theory's rank number, for example 1.
+        status:
+          title: Judgment
+          type: string
+          required: true
+          description: confirmed or ruled-out.
+
     - key: gather-evidence
       name: Gather evidence
       function: gatherEvidence
@@ -109,12 +163,53 @@ modules:
     - key: argus-mcp
       name: Argus
       tools:
+        - get-investigation
         - gather-evidence
         - find-priors
+
+  # Argus on Watch: investigate reopened issues, and sweep for stalled ones every night.
+  trigger:
+    - key: reopen-watch
+      function: onIssueUpdated
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+
+  scheduledTrigger:
+    - key: nightly-sweep
+      function: nightlySweep
+      interval: day
+
+  consumer:
+    - key: investigation-consumer
+      queue: argus-investigations
+      resolver:
+        function: investigator
+        method: investigate
+
+  # Forge LLMs: the model behind the background investigator. Without it, Argus falls back to its rules.
+  llm:
+    - key: argus-llm
+      model:
+        - claude
 
   function:
     - key: resolver
       handler: index.handler
+    - key: investigator
+      handler: index.consumer
+      timeoutSeconds: 900
+    - key: onIssueUpdated
+      handler: index.onIssueUpdated
+    - key: nightlySweep
+      handler: index.nightlySweep
+    - key: getInvestigation
+      handler: index.getInvestigation
+    - key: startInvestigation
+      handler: index.startInvestigation
+    - key: markTheoryAction
+      handler: index.markTheoryAction
     - key: gatherEvidence
       handler: index.gatherEvidence
     - key: findPriors
@@ -132,6 +227,7 @@ permissions:
     - write:jira-work
     - read:jira-user
     - search:confluence
+    - read:page:confluence
     - storage:app
   content:
     styles:

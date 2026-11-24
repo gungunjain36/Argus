@@ -14,7 +14,9 @@
   },
   "dependencies": {
     "@forge/api": "^8.4.0",
+    "@forge/events": "^3.0.11",
     "@forge/kvs": "^2.1.1",
+    "@forge/llm": "^1.1.0",
     "@forge/resolver": "^2.0.2"
   }
 }

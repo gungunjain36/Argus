@@ -6,7 +6,7 @@
 const { route } = require('@forge/api');
 
 const ISSUE_FIELDS = [
-  'summary', 'status', 'priority', 'issuetype', 'assignee', 'reporter', 'comment', 'issuelinks',
+  'summary', 'description', 'status', 'priority', 'issuetype', 'assignee', 'reporter', 'comment', 'issuelinks',
   'parent', 'subtasks', 'components', 'labels', 'created', 'updated', 'resolutiondate', 'project',
 ];
 
@@ -91,6 +91,36 @@ async function findPages(client, { keywords, siteUrl, max = 5 }) {
   }
 }
 
+/** Plain text of a Confluence page (storage format with the markup stripped). */
+async function getPageText(client, pageId) {
+  if (!client.requestConfluence) throw new Error('Confluence is not available on this site.');
+  const page = await json(
+    await client.requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=storage`),
+    `page ${pageId}`
+  );
+  const html = (page.body && page.body.storage && page.body.storage.value) || '';
+  const text = html
+    .replace(/<\/(p|h[1-6]|li|tr|div)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim();
+  return { id: String(pageId), title: page.title || `Page ${pageId}`, text };
+}
+
+/** Open issues with no movement for `days` days, oldest first: candidates for the nightly sweep. */
+async function findStalled(client, { days = 14, max = 5 } = {}) {
+  const jql = `statusCategory != Done AND updated <= -${Number(days)}d AND priority in (Highest, High, Medium) ORDER BY priority DESC, updated ASC`;
+  const res = await client.requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ jql, maxResults: max, fields: ['summary', 'updated'] }),
+  });
+  return ((await json(res, 'search stalled')).issues || []).map((i) => i.key);
+}
+
 function adfParagraphs(lines) {
   return {
     type: 'doc',
@@ -155,4 +185,5 @@ async function createFollowUp(client, { projectKey, issueTypeId, summary, descri
 
 module.exports = {
   getSiteUrl, getIssue, getRemoteLinks, findPriors, findPages, addComment, pickIssueType, createFollowUp, jqlString,
+  getPageText, findStalled,
 };

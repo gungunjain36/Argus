@@ -213,20 +213,7 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
   const priorNodes = [];
   for (const p of priors) {
     if (p.key === issue.key) continue;
-    const pf = p.fields || {};
-    const sharedComponents = (pf.components || []).map((c) => c.name).filter((n) => victim.components.includes(n));
-    const node = {
-      id: `prior-${p.key}`,
-      kind: 'prior',
-      key: p.key,
-      title: pf.summary || p.key,
-      subtitle: [pf.status && pf.status.name, pf.resolutiondate && `solved ${pf.resolutiondate.slice(0, 10)}`]
-        .filter(Boolean)
-        .join(' · '),
-      resolved: pf.resolutiondate || null,
-      sharedComponents,
-      url: issueUrl(siteUrl, p.key),
-    };
+    const node = priorNode(p, victim, siteUrl);
     priorNodes.push(node);
     if (priorNodes.length <= 4) add(node, 'looks like');
   }
@@ -338,6 +325,24 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
   };
 }
 
+/** A card for a similar issue that was already solved. */
+function priorNode(p, victim, siteUrl) {
+  const pf = p.fields || {};
+  const sharedComponents = (pf.components || []).map((c) => c.name).filter((n) => (victim.components || []).includes(n));
+  return {
+    id: `prior-${p.key}`,
+    kind: 'prior',
+    key: p.key,
+    title: pf.summary || p.key,
+    subtitle: [pf.status && pf.status.name, pf.resolutiondate && `solved ${pf.resolutiondate.slice(0, 10)}`]
+      .filter(Boolean)
+      .join(' · '),
+    resolved: pf.resolutiondate || null,
+    sharedComponents,
+    url: issueUrl(siteUrl, p.key),
+  };
+}
+
 /** The detective's first line when the board opens. */
 function openingLine(victim, notes, nodes) {
   const lead = notes[0];
@@ -375,4 +380,4 @@ function caseBrief(c) {
   return lines.join('\n');
 }
 
-module.exports = { buildCase, caseBrief, extractKeywords, adfToText, isPullRequestUrl };
+module.exports = { buildCase, caseBrief, extractKeywords, adfToText, isPullRequestUrl, priorNode, issueUrl };

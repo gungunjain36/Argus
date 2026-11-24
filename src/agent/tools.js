@@ -1,0 +1,296 @@
+'use strict';
+// The tools Argus's investigator can use. Each tool reads real Jira/Confluence data, adds what it finds to the
+// board, and records every piece of text it showed the model, so the harness can later check that each quote
+// the model cites really exists.
+
+const atl = require('../atlassian');
+const { adfToText, priorNode, extractKeywords } = require('../evidence');
+const { followLead } = require('../cases');
+
+const MAX_OBSERVATION = 3500;
+
+function clip(text, max = MAX_OBSERVATION) {
+  const s = String(text || '');
+  return s.length > max ? `${s.slice(0, max)}\n[...truncated]` : s;
+}
+
+/** Tool definitions in the shape Forge LLMs (and most chat APIs) expect. */
+const TOOL_SPECS = [
+  {
+    name: 'read_issue',
+    description:
+      'Read the full text of a Jira issue that is on the board: description, every comment (numbered, with author and date) and recent field changes. Use it on the case itself first.',
+    parameters: {
+      type: 'object',
+      properties: { issue_key: { type: 'string', description: 'An issue key that is on the board, e.g. PAY-311' } },
+      required: ['issue_key'],
+    },
+  },
+  {
+    name: 'follow_lead',
+    description:
+      'Expand a related issue (a witness or prior card) onto the board: its people, links, pages and its own clues. Use it when a linked issue looks like part of the story.',
+    parameters: {
+      type: 'object',
+      properties: { issue_key: { type: 'string', description: 'Key of a witness or prior card on the board' } },
+      required: ['issue_key'],
+    },
+  },
+  {
+    name: 'read_page',
+    description: 'Read a Confluence page that is on the board (a postmortem, decision record or runbook).',
+    parameters: {
+      type: 'object',
+      properties: { card_id: { type: 'string', description: 'The card id of a page, e.g. page-901' } },
+      required: ['card_id'],
+    },
+  },
+  {
+    name: 'search_history',
+    description:
+      'Search this project for already-solved issues matching your own keywords. Found issues are pinned to the board as priors.',
+    parameters: {
+      type: 'object',
+      properties: { keywords: { type: 'array', items: { type: 'string' }, description: '1 to 5 distinctive words' } },
+      required: ['keywords'],
+    },
+  },
+  {
+    name: 'search_archive',
+    description:
+      "Search Argus's Cold Case Archive: cases this team already closed, with the verdict a human wrote. This is the team's memory.",
+    parameters: {
+      type: 'object',
+      properties: { keywords: { type: 'array', items: { type: 'string' } } },
+      required: [],
+    },
+  },
+  {
+    name: 'submit_findings',
+    description:
+      'Finish the investigation. Every theory must cite evidence: card ids that are on the board, and optionally an exact quote (copied word for word) from text you read with a tool. Uncited or misquoted theories are rejected.',
+    parameters: {
+      type: 'object',
+      properties: {
+        summary: { type: 'string', description: 'One or two plain sentences: what most likely happened.' },
+        theories: {
+          type: 'array',
+          description: 'At most 3, most likely first.',
+          items: {
+            type: 'object',
+            properties: {
+              text: { type: 'string', description: 'The theory, in one sentence.' },
+              confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+              evidence: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    card: { type: 'string', description: 'A card id on the board' },
+                    quote: { type: 'string', description: 'Optional exact quote from text you read' },
+                  },
+                  required: ['card'],
+                },
+              },
+            },
+            required: ['text', 'confidence', 'evidence'],
+          },
+        },
+        next_step: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'One concrete action.' },
+            owner_card: { type: 'string', description: 'Optional: the person card id of who should do it' },
+          },
+          required: ['text'],
+        },
+      },
+      required: ['summary', 'theories', 'next_step'],
+    },
+  },
+];
+
+/**
+ * Investigation workspace: the board as it grows, plus everything the model has been shown.
+ * deps: { client, store?, listArchive?(): Promise<record[]> }
+ */
+class Workspace {
+  constructor(board, deps) {
+    this.board = board;
+    this.deps = deps;
+    this.addedNodes = [];
+    this.addedEdges = [];
+    this.notes = [];
+    this.readTexts = []; // { card, text } shown to the model, for quote checks
+    this.followed = new Set();
+  }
+
+  node(id) {
+    return this.board.nodes.find((n) => n.id === id) || this.addedNodes.find((n) => n.id === id) || null;
+  }
+
+  allNodes() {
+    return [...this.board.nodes, ...this.addedNodes];
+  }
+
+  cardForKey(key) {
+    const k = String(key || '').trim().toUpperCase();
+    return this.allNodes().find((n) => n.key === k) || null;
+  }
+
+  addNodes(nodes, edges) {
+    const fresh = [];
+    for (const n of nodes) {
+      if (this.node(n.id)) continue;
+      const same = n.key && this.cardForKey(n.key);
+      if (same) continue; // already on the board under another id
+      this.addedNodes.push(n);
+      fresh.push(n);
+    }
+    for (const e of edges) {
+      if (fresh.some((n) => n.id === e.target) && !this.addedEdges.some((x) => x.id === e.id)) this.addedEdges.push(e);
+    }
+    return fresh;
+  }
+
+  remember(card, text) {
+    this.readTexts.push({ card, text: String(text || '') });
+  }
+
+  /** A short listing of the board for the model. */
+  boardListing() {
+    return this.allNodes()
+      .map((n) => {
+        const label = n.key ? `${n.key} ${n.title}` : n.title;
+        return `- [${n.id}] ${n.kind}${n.evidenceType ? ` (${n.evidenceType})` : ''}: ${label}${n.subtitle ? ` | ${n.subtitle}` : ''}`;
+      })
+      .join('\n');
+  }
+}
+
+function issueText(issue) {
+  const f = issue.fields || {};
+  const lines = [`${issue.key}: ${f.summary || ''}`, `Status: ${(f.status && f.status.name) || '?'}`];
+  const desc = adfToText(f.description).trim();
+  lines.push('', 'DESCRIPTION:', desc || '(none)');
+  const comments = (f.comment && f.comment.comments) || [];
+  lines.push('', `COMMENTS (${comments.length}):`);
+  comments.slice(-15).forEach((c, i) => {
+    const who = (c.author && c.author.displayName) || 'Someone';
+    lines.push(`#${i + 1} ${who}, ${String(c.created || '').slice(0, 10)}: ${adfToText(c.body).trim()}`);
+  });
+  const histories = (issue.changelog && issue.changelog.histories) || [];
+  if (histories.length) {
+    lines.push('', 'CHANGES:');
+    for (const h of histories.slice(-12)) {
+      for (const it of h.items || []) {
+        lines.push(
+          `- ${String(h.created || '').slice(0, 10)} ${(h.author && h.author.displayName) || 'Someone'} changed ${it.field}: ${it.fromString || '(empty)'} -> ${it.toString || '(empty)'}`
+        );
+      }
+    }
+  }
+  return lines.join('\n');
+}
+
+const HANDLERS = {
+  async read_issue(ws, { issue_key }) {
+    const card = ws.cardForKey(issue_key);
+    if (!card) return { error: `${issue_key} is not on the board. Only read issues that are on the board.` };
+    const issue = await atl.getIssue(ws.deps.client, card.key);
+    const text = issueText(issue);
+    ws.remember(card.id, text);
+    return { text: clip(text), cards: [card.id], note: `Read ${card.key}` };
+  },
+
+  async follow_lead(ws, { issue_key }) {
+    const card = ws.cardForKey(issue_key);
+    if (!card || !['witness', 'prior'].includes(card.kind)) {
+      return { error: `${issue_key} is not a witness or prior card on the board.` };
+    }
+    if (ws.followed.has(card.id)) return { error: `Already followed ${card.key}.` };
+    ws.followed.add(card.id);
+    const lead = await followLead(ws.deps.client, card.key, card.id);
+    const fresh = ws.addNodes(lead.nodes, lead.edges);
+    ws.notes.push(...lead.notes.map((n) => ({ ...n, id: `${card.key}-${n.id}`, clue: `${card.key}: ${n.clue}`, focus: [card.id] })));
+    const text = [
+      `Followed ${card.key}. ${lead.opening}`,
+      fresh.length ? 'New cards on the board:' : 'No new cards: everything it points to is already on the board.',
+      ...fresh.map((n) => `- [${n.id}] ${n.kind}: ${n.key ? `${n.key} ` : ''}${n.title}${n.subtitle ? ` | ${n.subtitle}` : ''}`),
+      ...lead.notes.map((n) => `Clue: ${n.clue}`),
+    ].join('\n');
+    ws.remember(card.id, text);
+    return { text: clip(text), cards: [card.id, ...fresh.map((n) => n.id)], note: `Followed the lead on ${card.key}` };
+  },
+
+  async read_page(ws, { card_id }) {
+    const card = ws.node(card_id);
+    const pageId = card && (/^page-(\d+)$/.exec(card.id) || /\/pages\/(\d+)/.exec(card.url || ''));
+    if (!card || card.kind !== 'evidence' || !pageId) return { error: `${card_id} is not a Confluence page card on the board.` };
+    const page = await atl.getPageText(ws.deps.client, pageId[1]);
+    const text = `${page.title}\n\n${page.text}`;
+    ws.remember(card.id, text);
+    return { text: clip(text), cards: [card.id], note: `Read "${page.title}"` };
+  },
+
+  async search_history(ws, { keywords }) {
+    const words = (Array.isArray(keywords) ? keywords : [keywords]).map((k) => String(k).toLowerCase().trim()).filter(Boolean).slice(0, 5);
+    if (!words.length) return { error: 'Give at least one keyword.' };
+    const victim = ws.board.victim;
+    const projectKey = victim.key.split('-')[0];
+    const found = await atl.findPriors(ws.deps.client, { projectKey, issueKey: victim.key, keywords: words });
+    const nodes = found.filter((p) => p.key !== victim.key).map((p) => priorNode(p, victim, ws.board.siteUrl));
+    const fresh = ws.addNodes(
+      nodes,
+      nodes.map((n) => ({ id: `e-${n.id}`, source: 'victim', target: n.id, relation: 'looks like' }))
+    );
+    const text = nodes.length
+      ? [`Solved issues matching ${words.join(', ')}:`, ...nodes.map((n) => `- [${n.id}] ${n.key} ${n.title} | ${n.subtitle}`)].join('\n')
+      : `No solved issues match ${words.join(', ')}.`;
+    ws.remember('victim', text);
+    return { text, cards: fresh.map((n) => n.id), note: `Searched history for ${words.join(', ')}` };
+  },
+
+  async search_archive(ws, { keywords } = {}) {
+    const records = ws.deps.listArchive ? await ws.deps.listArchive() : [];
+    const words = new Set(
+      [...((Array.isArray(keywords) && keywords) || []), ...(ws.board.keywords || [])].map((k) => String(k).toLowerCase())
+    );
+    const comps = new Set(ws.board.victim.components || []);
+    const scored = records
+      .filter((r) => r.key !== ws.board.victim.key)
+      .map((r) => {
+        const kw = new Set([...(r.keywords || []), ...extractKeywords(`${r.title} ${r.verdict}`, 12)]);
+        let score = 0;
+        for (const w of words) if (kw.has(w)) score += 1;
+        for (const c of r.components || []) if (comps.has(c)) score += 1;
+        return { r, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    const lines = scored.length
+      ? ['Closed cases with a human verdict:', ...scored.map(({ r }) => `- ${r.key} "${r.title}". Verdict: ${r.verdict}`)]
+      : ['No closed case in the archive matches.'];
+    // Archived cases that are also on the board can be cited through their card.
+    const cards = scored.map(({ r }) => ws.cardForKey(r.key)).filter(Boolean).map((n) => n.id);
+    const text = lines.join('\n');
+    for (const { r } of scored) {
+      const card = ws.cardForKey(r.key);
+      ws.remember(card ? card.id : 'victim', `${r.key} verdict: ${r.verdict}`);
+    }
+    return { text, cards, note: 'Checked the Cold Case Archive' };
+  },
+};
+
+async function runTool(ws, name, args) {
+  const handler = HANDLERS[name];
+  if (!handler) return { error: `Unknown tool "${name}".` };
+  try {
+    return await handler(ws, args || {});
+  } catch (e) {
+    return { error: `${name} failed: ${e.message}` };
+  }
+}
+
+module.exports = { TOOL_SPECS, Workspace, runTool, issueText, clip };

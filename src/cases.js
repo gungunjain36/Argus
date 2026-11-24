@@ -28,6 +28,7 @@ async function openCase(client, issueKey, { store } = {}) {
   ]);
   const c = buildCase({ issue, remoteLinks, priors, pages, siteUrl });
   c.keywords = keywords;
+  c.siteUrl = siteUrl;
   if (store) {
     const closed = await store.get(`case:${key}`);
     if (closed) c.closed = closed;
