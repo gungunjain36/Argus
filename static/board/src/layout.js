@@ -8,7 +8,10 @@ const SECTORS = {
   witness: [118, 160],   // bottom-left
 };
 
-const SIZE = { victim: [300, 210], default: [210, 130] };
+const SIZE = { victim: [300, 210], suspect: [168, 200], prior: [210, 125], default: [210, 112] };
+const GAP = 22;
+
+const sizeOf = (kind) => SIZE[kind] || SIZE.default;
 
 function hash(str) {
   let h = 2166136261;
@@ -25,8 +28,49 @@ export function rotationFor(id) {
 }
 
 function centerOffset(kind) {
-  const [w, h] = SIZE[kind] || SIZE.default;
+  const [w, h] = sizeOf(kind);
   return { x: -w / 2, y: -h / 2 };
+}
+
+/**
+ * Nudges cards apart until no two overlap. `fixed` cards (already on the board, or the victim) never move.
+ * Each pass pushes overlapping pairs apart along the axis where they overlap least.
+ */
+export function resolveOverlaps(placed, fixed = []) {
+  const box = (p) => {
+    const [w, h] = sizeOf(p.node.kind);
+    return { x: p.x, y: p.y, w, h };
+  };
+  const movable = placed.map((p) => ({ p, b: box(p), fixed: false }));
+  const all = [...fixed.map((p) => ({ p, b: box(p), fixed: true })), ...movable];
+  for (let pass = 0; pass < 60; pass++) {
+    let moved = false;
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const a = all[i];
+        const c = all[j];
+        if (a.fixed && c.fixed) continue;
+        const ox = Math.min(a.b.x + a.b.w, c.b.x + c.b.w) - Math.max(a.b.x, c.b.x) + GAP;
+        const oy = Math.min(a.b.y + a.b.h, c.b.y + c.b.h) - Math.max(a.b.y, c.b.y) + GAP;
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        const dx = c.b.x + c.b.w / 2 - (a.b.x + a.b.w / 2) || 1;
+        const dy = c.b.y + c.b.h / 2 - (a.b.y + a.b.h / 2) || 1;
+        const share = a.fixed ? [0, 1] : c.fixed ? [1, 0] : [0.5, 0.5];
+        if (ox < oy) {
+          const push = ox * Math.sign(dx);
+          a.b.x -= push * share[0];
+          c.b.x += push * share[1];
+        } else {
+          const push = oy * Math.sign(dy);
+          a.b.y -= push * share[0];
+          c.b.y += push * share[1];
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return movable.map(({ p, b }) => ({ ...p, x: b.x, y: b.y }));
 }
 
 /** Initial positions for every card of a freshly opened case. */
@@ -56,16 +100,20 @@ export function layoutCase(nodes) {
       });
     });
   }
-  return placed;
+  const [victimPlaced, ...rest] = victim ? placed : [null, ...placed];
+  return victimPlaced ? [victimPlaced, ...resolveOverlaps(rest, [victimPlaced])] : resolveOverlaps(rest);
 }
 
-/** Positions for cards discovered by following a lead: fanned out beyond the lead's card. */
-export function layoutLead(fromPos, newNodes) {
+/**
+ * Positions for cards discovered by following a lead: fanned out beyond the lead's card.
+ * `existing` is [{ node, x, y }] for cards already on the board, which the new cards steer around.
+ */
+export function layoutLead(fromPos, newNodes, existing = []) {
   const cx = fromPos.x + 105;
   const cy = fromPos.y + 65;
   const base = Math.atan2(cy, cx); // away from the board's center
   const spread = Math.min(2.3, 0.75 * newNodes.length);
-  return newNodes.map((n, i) => {
+  const fanned = newNodes.map((n, i) => {
     const t = newNodes.length === 1 ? 0 : i / (newNodes.length - 1) - 0.5;
     const ang = base + t * spread;
     const reach = 1 + (i % 2) * 0.28; // stagger alternate cards outward so they don't stack
@@ -76,4 +124,5 @@ export function layoutLead(fromPos, newNodes) {
       order: i,
     };
   });
+  return resolveOverlaps(fanned, existing);
 }

@@ -3,6 +3,7 @@
 
 const atl = require('./atlassian');
 const { buildCase, caseBrief, extractKeywords } = require('./evidence');
+const { scoreVerdict } = require('./agent/score');
 
 const KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 
@@ -28,6 +29,7 @@ async function openCase(client, issueKey, { store } = {}) {
   ]);
   const c = buildCase({ issue, remoteLinks, priors, pages, siteUrl });
   c.keywords = keywords;
+  c.siteUrl = siteUrl;
   if (store) {
     const closed = await store.get(`case:${key}`);
     if (closed) c.closed = closed;
@@ -50,7 +52,7 @@ async function followLead(client, issueKey, fromNodeId) {
 }
 
 /** Closes a case: comment on the issue, optional follow-ups, and a record in the archive. */
-async function closeCase(client, store, { issueKey, verdict, followUps = [], closedBy }) {
+async function closeCase(client, store, { issueKey, verdict, followUps = [], closedBy, agentTheoryId = null }) {
   const key = normalizeKey(issueKey);
   if (!verdict || !String(verdict).trim()) throw new Error('A verdict is required to close a case.');
   const issue = await atl.getIssue(client, key);
@@ -66,7 +68,7 @@ async function closeCase(client, store, { issueKey, verdict, followUps = [], clo
           projectKey,
           issueTypeId,
           summary,
-          description: `Follow-up from Case Files investigation of ${key}. Verdict: ${verdict}`,
+          description: `Follow-up from Argus investigation of ${key}. Verdict: ${verdict}`,
           linkTo: key,
         })
       );
@@ -74,7 +76,7 @@ async function closeCase(client, store, { issueKey, verdict, followUps = [], clo
   }
 
   await atl.addComment(client, key, [
-    '🔎 CASE CLOSED (Case Files)',
+    '🔎 CASE CLOSED (Argus)',
     `Verdict: ${verdict}`,
     created.length ? `Follow-ups opened: ${created.join(', ')}` : 'No follow-ups opened.',
   ]);
@@ -89,6 +91,8 @@ async function closeCase(client, store, { issueKey, verdict, followUps = [], clo
     components: (issue.fields.components || []).map((c) => c.name),
     keywords: extractKeywords(issue.fields.summary),
   };
+  const agent = scoreVerdict(await store.get(`inv:${key}`), verdict, agentTheoryId);
+  if (agent) record.agent = agent;
   await store.set(`case:${key}`, record);
   return record;
 }

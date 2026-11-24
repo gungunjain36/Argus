@@ -1,5 +1,60 @@
 [
   {
+    "key": "PAY-298",
+    "title": "Refund webhook retried forever",
+    "verdict": "Webhook consumer never acknowledged 409s, so the queue retried them forever. Treat 409 as done.",
+    "followUps": [
+      "PAY-301"
+    ],
+    "closedAt": "2026-11-04T15:00:00.000Z",
+    "components": [
+      "refunds"
+    ],
+    "agent": {
+      "hit": true,
+      "rank": 1,
+      "how": "pinned as the verdict",
+      "mode": "agent",
+      "trigger": "reopened"
+    }
+  },
+  {
+    "key": "PAY-260",
+    "title": "Card form slow on Safari",
+    "verdict": "A font preload blocked rendering on Safari only. Removed the preload.",
+    "followUps": [],
+    "closedAt": "2026-10-21T09:30:00.000Z",
+    "components": [
+      "checkout"
+    ],
+    "agent": {
+      "hit": false,
+      "rank": null,
+      "how": "no theory matched the verdict",
+      "mode": "agent",
+      "trigger": "stalled"
+    }
+  },
+  {
+    "key": "PAY-241",
+    "title": "Payout report off by one day",
+    "verdict": "Report used server local time instead of UTC at the day boundary.",
+    "followUps": [
+      "PAY-244"
+    ],
+    "closedAt": "2026-09-30T11:00:00.000Z",
+    "components": [
+      "reports"
+    ],
+    "agent": {
+      "hit": true,
+      "rank": 2,
+      "how": "the verdict matches it",
+      "mode": "agent",
+      "trigger": "reopened"
+    }
+  },
+  {
     "key": "PAY-212",
     "title": "Gateway timeout spikes during checkout",
     "verdict": "Connection pool exhausted when the gateway slowed down; added bounded retries with jitter.",
@@ -9,7 +64,14 @@
     "closedAt": "2026-08-14T13:00:00.000Z",
     "components": [
       "gateway"
-    ]
+    ],
+    "agent": {
+      "hit": true,
+      "rank": 1,
+      "how": "confirmed by a teammate",
+      "mode": "agent",
+      "trigger": "reopened"
+    }
   },
   {
     "key": "PAY-190",

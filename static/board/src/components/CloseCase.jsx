@@ -21,7 +21,7 @@ function suggestFollowUps(caseData) {
 
 /** The verdict sheet. Calls onSubmit({verdict, followUps}); the parent plays the stamp. */
 export default function CloseCase({ caseData, pinned, onCancel, onSubmit }) {
-  const [verdict, setVerdict] = useState(pinned ? `${pinned.because} ${pinned.text}` : '');
+  const [verdict, setVerdict] = useState(pinned ? (pinned.because ? `${pinned.because} ${pinned.text}` : pinned.text) : '');
   const [followUps, setFollowUps] = useState(() => suggestFollowUps(caseData).map((text) => ({ text, on: true })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
