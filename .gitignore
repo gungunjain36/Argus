@@ -1,6 +1,7 @@
 node_modules/
 static/board/node_modules/
 static/board/build/
+static/board/demo/
 *.env
 .forge/
 

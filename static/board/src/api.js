@@ -7,7 +7,16 @@ import mockInvestigation from './mock/investigation.json';
 
 export const AGENT = { type: 'forge', agentKey: 'detective', agentName: 'Argus Detective' };
 
-export const inForge = typeof window !== 'undefined' && window.self !== window.top;
+// A demo build (VITE_DEMO=1, see `npm run build:demo`) always runs on the bundled mock data, even inside a frame.
+export const inForge = !import.meta.env.VITE_DEMO && typeof window !== 'undefined' && window.self !== window.top;
+
+/** Preview options, from the link's #part (works where query strings can't, like hosted demos) or ?query. */
+export function previewFlag(name) {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.replace(/^#/, '').split(/[-+]/);
+  if (name === 'view') return ['board', 'teaser', 'archive'].find((v) => hash.includes(v)) || new URLSearchParams(window.location.search).get('view');
+  return hash.includes(name) || new URLSearchParams(window.location.search).has(name);
+}
 
 let bridgePromise;
 const bridge = () => (bridgePromise ||= import('@forge/bridge'));
@@ -21,7 +30,7 @@ let openInModal = false;
 export async function getContext() {
   if (!inForge) {
     const params = new URLSearchParams(window.location.search);
-    return { mode: params.get('view') || 'board', issueKey: 'PAY-311', mock: true };
+    return { mode: previewFlag('view') || params.get('view') || 'board', issueKey: 'PAY-311', mock: true };
   }
   const { view } = await bridge();
   const ctx = await view.getContext();
@@ -64,7 +73,7 @@ export async function closeCase(payload) {
 
 // In the preview, ?fresh=1 starts with no investigation so the "Run Argus" flow can be shown,
 // and ?fail=1 makes runs fail.
-let mockInv = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fresh') ? null : mockInvestigation;
+let mockInv = previewFlag('fresh') ? null : mockInvestigation;
 let mockRunningSince = null;
 
 const MOCK_STEP_MS = 1700;
@@ -94,7 +103,7 @@ export async function getInvestigation(issueKey) {
       if (!running) {
         mockRunningSince = null;
         // ?fail=1 makes preview runs fail, like a run whose model or Jira call errors: nothing new is stored.
-        if (!new URLSearchParams(window.location.search).has('fail')) {
+        if (!previewFlag('fail')) {
           mockInv = { ...structuredClone(mockInvestigation), trigger: 'manual', finishedAt: new Date().toISOString() };
         }
       }
@@ -166,7 +175,7 @@ export async function listArchive() {
 /** Opens the full board in a Jira modal (from the issue panel or the archive). */
 export async function openBoardModal(issueKey) {
   if (!inForge) {
-    window.location.search = '?view=board';
+    window.location.hash = 'board';
     return;
   }
   const { Modal } = await bridge();
