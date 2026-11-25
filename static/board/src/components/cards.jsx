@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { motion } from 'framer-motion';
-import { Avatar, Icon, IssueTypeIcon, Lozenge, StatusLozenge } from './ui.jsx';
+import { Avatar, Icon, IssueTypeIcon, Lozenge, StatusLozenge, colorFor } from './ui.jsx';
 
 export const KIND_LABEL = {
   victim: 'Exhibit A · The victim',
@@ -12,9 +12,14 @@ export const KIND_LABEL = {
   restricted: 'Restricted',
 };
 
-/** A pushpin in the card's Atlassian accent color (see .pin-* in styles.css). */
+/** A pushpin in the card's Atlassian accent color. */
 function Pin() {
   return <span className="pin" aria-hidden="true" />;
+}
+
+/** A strip of tape, for paper evidence. */
+function Tape() {
+  return <span className="tape" aria-hidden="true" />;
 }
 
 /** Shared wrapper: pinned to the board at a slight tilt, with focus/dim state and hidden handles for the string. */
@@ -38,7 +43,7 @@ function CardShell({ data, className, children, label }) {
     >
       <Handle type="target" position={Position.Top} className="card-handle" isConnectable={false} />
       <Handle type="source" position={Position.Top} className="card-handle" isConnectable={false} />
-      <Pin />
+      {node.kind === 'evidence' || node.kind === 'restricted' ? <Tape /> : <Pin />}
       {agent && (
         <span className="found-by" title="Found by Argus while investigating">
           <Icon name="sparkle" size={12} /> Found by Argus
@@ -83,8 +88,8 @@ export const SuspectCard = memo(({ data }) => {
   const n = data.node;
   return (
     <CardShell data={data} label={`Suspect: ${n.title}, ${n.subtitle}`}>
-      <div className="photo">
-        <Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={56} />
+      <div className={`photo photo-${colorFor(n.accountId || n.id)}`}>
+        <Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={64} />
       </div>
       <div className="polaroid-caption">
         <div className="card-title">{n.title}</div>

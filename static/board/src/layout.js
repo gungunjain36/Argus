@@ -89,8 +89,8 @@ export function layoutCase(nodes) {
       const t = list.length === 1 ? 0.5 : i / (list.length - 1);
       const deg = a0 + (a1 - a0) * t;
       const rad = (deg * Math.PI) / 180;
-      const rx = 470 + (i % 2) * 70;
-      const ry = 330 + (i % 2) * 40;
+      const rx = 400 + (i % 2) * 60;
+      const ry = 285 + (i % 2) * 36;
       const off = centerOffset(kind);
       placed.push({
         node: n,
@@ -116,11 +116,11 @@ export function layoutLead(fromPos, newNodes, existing = []) {
   const fanned = newNodes.map((n, i) => {
     const t = newNodes.length === 1 ? 0 : i / (newNodes.length - 1) - 0.5;
     const ang = base + t * spread;
-    const reach = 1 + (i % 2) * 0.28; // stagger alternate cards outward so they don't stack
+    const reach = 1 + (i % 2) * 0.22; // stagger alternate cards outward so they don't stack
     return {
       node: n,
-      x: cx + Math.cos(ang) * 360 * reach - 115 + jitter(n.id, 12),
-      y: cy + Math.sin(ang) * 250 * reach - 63 + jitter(`y${n.id}`, 10),
+      x: cx + Math.cos(ang) * 300 * reach - 115 + jitter(n.id, 12),
+      y: cy + Math.sin(ang) * 215 * reach - 63 + jitter(`y${n.id}`, 10),
       order: i,
     };
   });

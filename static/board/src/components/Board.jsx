@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ReactFlow, ReactFlowProvider, useNodesState, useEdgesState, useReactFlow, useNodesInitialized, Controls, Background,
+  ReactFlow, ReactFlowProvider, useNodesState, useEdgesState, useReactFlow, useNodesInitialized, Controls, Background, useStore,
 } from '@xyflow/react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import { nodeTypes } from './cards.jsx';
@@ -70,8 +70,12 @@ function LiveCaption({ running }) {
   );
 }
 
+// Below this zoom the small print on cards is unreadable, so cards show only their key, status and a larger title.
+const FAR_ZOOM = 0.85;
+
 function BoardInner({ caseData, onToast }) {
   const flow = useReactFlow();
+  const far = useStore((s) => s.transform[2] < FAR_ZOOM);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [focus, setFocus] = useState(null); // { id, ids: Set }
@@ -417,7 +421,7 @@ function BoardInner({ caseData, onToast }) {
 
   return (
     <div className="case-layout">
-      <motion.section className="board" animate={shake} aria-label="Evidence board">
+      <motion.section className={`board ${far ? 'zoom-far' : ''}`} animate={shake} aria-label="Evidence board">
         <div className="board-toolbar" aria-label="What's on the board">
           {LEGEND.map(([k, label]) => (
             <span key={k} className={`legend legend-${k}`}>
