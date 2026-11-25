@@ -94,6 +94,8 @@ function BoardInner({ caseData, onToast }) {
   const [running, setRunning] = useState(null);
   const [pollTick, setPollTick] = useState(0);
   const [summaryHidden, setSummaryHidden] = useState(false);
+  const [maxed, setMaxed] = useState(false); // full screen: the board takes the whole view
+  const [notesOpen, setNotesOpen] = useState(false); // in full screen, the notebook slides over the board
   const [trail, setTrail] = useState(null); // { step, total, note, thought }
   const [justFinished, setJustFinished] = useState(null); // the conclusion caption after a live run
   const trailTimer = useRef([]);
@@ -430,11 +432,35 @@ function BoardInner({ caseData, onToast }) {
     onToast((record.followUps?.length ? `Filed. Follow-ups opened: ${record.followUps.join(', ')}.` : 'Filed in the Cold Case Archive.') + called, 'success');
   };
 
+  // Full screen uses the browser's full screen where the frame allows it, and always hides the side panel.
+  const refit = () => setTimeout(() => flow.fitView({ padding: 0.12, duration: 500 }), 250);
+  const toggleMax = async () => {
+    const next = !maxed;
+    setMaxed(next);
+    setNotesOpen(false);
+    try {
+      if (next && document.fullscreenEnabled && !document.fullscreenElement) await document.documentElement.requestFullscreen();
+      if (!next && document.fullscreenElement) await document.exitFullscreen();
+    } catch {
+      // the frame doesn't allow browser full screen: the board still fills the window
+    }
+    refit();
+  };
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-max', maxed);
+    if (!maxed) return undefined;
+    const onFs = () => { if (!document.fullscreenElement) { setMaxed(false); setNotesOpen(false); refit(); } };
+    const onKey = (e) => { if (e.key === 'Escape' && !document.fullscreenElement && !selectedId && !closing) { setMaxed(false); refit(); } };
+    document.addEventListener('fullscreenchange', onFs);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('keydown', onKey); };
+  }, [maxed, selectedId, closing]);
+
   const counts = Object.fromEntries(LEGEND.map(([k]) => [k, allNodes.filter((n) => n.kind === k).length]));
   const pinned = caseData.theories.find((t) => t.id === pinnedId) || (inv && inv.theories.find((t) => t.id === pinnedId));
 
   return (
-    <div className="case-layout">
+    <div className={`case-layout ${maxed ? 'is-max' : ''} ${notesOpen ? 'notes-open' : ''}`}>
       <motion.section className={`board ${far ? 'zoom-far' : ''}`} animate={shake} aria-label="Evidence board">
         <AnimatePresence>
           {!summaryHidden && !running && (
@@ -463,6 +489,14 @@ function BoardInner({ caseData, onToast }) {
           <button className="btn btn-subtle btn-compact" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }}>
             <Icon name="refresh" size={14} /> Reset view
           </button>
+          {maxed && (
+            <button className={`btn btn-subtle btn-compact ${notesOpen ? 'is-on' : ''}`} onClick={() => setNotesOpen((o) => !o)} aria-pressed={notesOpen}>
+              <Icon name="page" size={14} /> Notebook
+            </button>
+          )}
+          <button className="btn btn-subtle btn-compact" onClick={toggleMax} aria-pressed={maxed} title={maxed ? 'Exit full screen (Esc)' : 'Full screen'}>
+            <Icon name={maxed ? 'minimize' : 'maximize'} size={14} /> {maxed ? 'Exit full screen' : 'Full screen'}
+          </button>
           {running && (
             <Lozenge appearance="inprogress" bold className="live-badge">Argus is investigating</Lozenge>
           )}
@@ -484,7 +518,7 @@ function BoardInner({ caseData, onToast }) {
           }}
           onNodeMouseEnter={(_, n) => setHoverId(n.id)}
           onNodeMouseLeave={() => setHoverId(null)}
-          onPaneClick={() => { setSelectedId(null); setFocus(null); stopTrail(); setJustFinished(null); }}
+          onPaneClick={() => { setSelectedId(null); setFocus(null); setNotesOpen(false); stopTrail(); setJustFinished(null); }}
           nodesConnectable={false}
           minZoom={0.25}
           maxZoom={1.8}
@@ -572,6 +606,7 @@ function BoardInner({ caseData, onToast }) {
         extraNotes={[...extraNotes, ...((inv && inv.notes) || [])]}
         closed={closed}
         hasFindings={!!inv}
+        onHide={maxed ? () => setNotesOpen(false) : undefined}
         findings={
           <Findings
             inv={inv}

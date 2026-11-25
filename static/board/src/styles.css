@@ -809,3 +809,15 @@ html[data-color-mode='dark'] .card-witness .card-top { box-shadow: inset 4px 0 0
 html[data-color-mode='dark'] .card-witness .kind-pill { color: var(--ds-text-accent-orange, #fea362); }
 /* a quieter grid, so the cards carry the board */
 .react-flow__background .react-flow__background-pattern { stroke: color-mix(in srgb, var(--c-line) 45%, transparent); }
+
+/* full screen: the board fills the view; the notebook slides over it on demand */
+html.is-max .topbar, html.is-max .demo-bar { display: none; }
+.case-layout.is-max { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); position: relative; overflow: hidden; }
+.case-layout.is-max .notebook {
+  position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(420px, calc(100% - 40px));
+  border-left: 1px solid var(--c-line); box-shadow: var(--shadow-float);
+  transform: translateX(100%); visibility: hidden; transition: transform 0.25s var(--ease), visibility 0s linear 0.25s;
+}
+.case-layout.is-max.notes-open .notebook { transform: none; visibility: visible; transition: transform 0.25s var(--ease), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .case-layout.is-max .notebook { transition: none; } }
+.notebook-hide { margin-left: 8px; flex: none; }

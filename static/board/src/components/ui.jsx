@@ -1,7 +1,11 @@
 // Small building blocks drawn the way Jira draws them: lozenges, avatars, issue-type icons and glyph icons.
 // They use Atlassian design tokens (see styles.css), so they follow Jira's light and dark themes.
 
+import { useState } from 'react';
+
 const PATHS = {
+  maximize: 'M2.75 2h3.5a.75.75 0 0 1 0 1.5H4.56l2.72 2.72a.75.75 0 0 1-1.06 1.06L3.5 4.56v1.69a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 2.75 2Zm6.25.75A.75.75 0 0 1 9.75 2h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V4.56L9.78 7.28a.75.75 0 0 1-1.06-1.06L11.44 3.5H9.75A.75.75 0 0 1 9 2.75ZM2.75 9a.75.75 0 0 1 .75.75v1.69l2.72-2.72a.75.75 0 0 1 1.06 1.06L4.56 12.5h1.69a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5A.75.75 0 0 1 2.75 9Zm10.5 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.69L8.72 9.78a.75.75 0 0 1 1.06-1.06l2.72 2.72V9.75a.75.75 0 0 1 .75-.75Z',
+  minimize: 'M6.25 2a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.69L1.72 2.78a.75.75 0 0 1 1.06-1.06L5.5 4.44V2.75A.75.75 0 0 1 6.25 2Zm3.5 0a.75.75 0 0 1 .75.75v1.69l2.72-2.72a.75.75 0 1 1 1.06 1.06L11.56 5.5h1.69a.75.75 0 0 1 0 1.5h-3.5A.75.75 0 0 1 9 6.25v-3.5A.75.75 0 0 1 9.75 2ZM2 9.75A.75.75 0 0 1 2.75 9h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-1.69l-2.72 2.72a.75.75 0 0 1-1.06-1.06L4.44 10.5H2.75A.75.75 0 0 1 2 9.75Zm7 0A.75.75 0 0 1 9.75 9h3.5a.75.75 0 0 1 0 1.5h-1.69l2.72 2.72a.75.75 0 1 1-1.06 1.06L10.5 11.56v1.69a.75.75 0 0 1-1.5 0v-3.5Z',
   close: 'M5.3 4.2 8 6.9l2.7-2.7a.75.75 0 1 1 1.1 1.1L9.1 8l2.7 2.7a.75.75 0 1 1-1.1 1.1L8 9.1l-2.7 2.7a.75.75 0 1 1-1.1-1.1L6.9 8 4.2 5.3a.75.75 0 0 1 1.1-1.1Z',
   search: 'M7 2.5a4.5 4.5 0 1 0 2.7 8.1l2.8 2.8a.75.75 0 1 0 1.1-1.1l-2.8-2.8A4.5 4.5 0 0 0 7 2.5Zm-3 4.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Z',
   check: 'M13.3 4.3a.75.75 0 0 1 0 1.1l-6.5 6.5a.75.75 0 0 1-1.1 0L2.7 8.9a.75.75 0 1 1 1.1-1.1l2.5 2.5 5.9-6a.75.75 0 0 1 1.1 0Z',
@@ -90,7 +94,10 @@ const TYPE_LOOK = {
 
 /** Jira issue-type icon: the site's own icon when we have its URL, else a look-alike for common types. */
 export function IssueTypeIcon({ type, iconUrl, size = 16 }) {
-  if (iconUrl) return <img className="issue-type" src={iconUrl} width={size} height={size} alt={type || 'Issue'} />;
+  // Jira's own icon when it loads; some sites serve icons the app frame can't load, so fall back to ours.
+  const [broken, setBroken] = useState(false);
+  if (iconUrl && !broken)
+    return <img className="issue-type" src={iconUrl} width={size} height={size} alt={type || 'Issue'} onError={() => setBroken(true)} />;
   const key = String(type || 'task').toLowerCase().replace(/[^a-z]/g, '');
   const look = TYPE_LOOK[key] || TYPE_LOOK[key.includes('sub') ? 'subtask' : 'task'];
   return (
