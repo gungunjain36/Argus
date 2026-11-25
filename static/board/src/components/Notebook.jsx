@@ -3,7 +3,7 @@ import Typewriter from './Typewriter.jsx';
 import { Icon, Lozenge } from './ui.jsx';
 
 /** The right-hand panel: Argus's findings, the clues, rule-based theories, and the main actions. */
-export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, onAsk, onClose, extraNotes, closed, findings, hasFindings }) {
+export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, onAsk, onClose, extraNotes, closed, findings, hasFindings, onHide }) {
   const notes = [...(extraNotes || []), ...caseData.notes];
   return (
     <aside className="notebook" aria-label="Detective's notebook">
@@ -11,6 +11,11 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
         <header className="notebook-head">
           <div className="notebook-label">Detective's notebook</div>
           <span className="notebook-case">Case № {caseData.caseNumber}</span>
+          {onHide && (
+            <button className="btn btn-subtle btn-compact btn-icon notebook-hide" onClick={onHide} aria-label="Hide the notebook">
+              <Icon name="close" size={14} />
+            </button>
+          )}
         </header>
         {!hasFindings && <Typewriter key={caseData.opening} className="opening" text={`“${caseData.opening}”`} />}
 
