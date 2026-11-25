@@ -6,3 +6,4 @@ static/board/build/
 
 # local evaluation token and results
 .eval/
+static/board/demo/
