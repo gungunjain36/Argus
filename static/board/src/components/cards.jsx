@@ -70,7 +70,7 @@ export const VictimCard = memo(({ data }) => {
     <CardShell data={data} label={`The case: ${n.key}, ${n.title}`}>
       <IssueHead node={n} />
       <div className="card-title is-large">{n.title}</div>
-      {data.closed && <div className="mini-stamp">Case closed</div>}
+      {data.closed && <div className="mini-stamp"><Icon name="check" size={12} /> Case closed</div>}
     </CardShell>
   );
 });

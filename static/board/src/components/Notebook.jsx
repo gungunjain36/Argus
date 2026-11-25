@@ -10,7 +10,7 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
       <div className="notebook-scroll">
         <header className="notebook-head">
           <div className="notebook-label">Detective's notebook</div>
-          <span className="notebook-case">Case № {caseData.caseNumber}</span>
+          <span className="notebook-case">{caseData.caseNumber}</span>
           {onHide && (
             <button className="btn btn-subtle btn-compact btn-icon notebook-hide" onClick={onHide} aria-label="Hide the notebook">
               <Icon name="close" size={14} />

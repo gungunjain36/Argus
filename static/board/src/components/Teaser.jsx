@@ -19,12 +19,12 @@ export default function Teaser({ caseData, onOpen }) {
 
   return (
     <motion.div className="teaser" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="teaser-tab">Case № {caseData.caseNumber}</div>
+      <div className="teaser-tab">{caseData.caseNumber}</div>
       <div className="teaser-folder">
         {closed ? (
           <div className="teaser-block">
             <div className="teaser-row">
-              <span className="mini-stamp">Case closed</span>
+              <span className="mini-stamp"><Icon name="check" size={12} /> Case closed</span>
               <span className="subtlest">{closed.closedAt.slice(0, 10)}</span>
             </div>
             <p className="teaser-text">{closed.verdict}</p>

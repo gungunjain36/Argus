@@ -87,7 +87,7 @@ export default function App() {
             <span className="brand"><img src="./icon.svg" alt="" width="20" height="20" /> Argus</span>
             <span className="topbar-sep" aria-hidden="true">/</span>
             <IssueTypeIcon type={caseData.victim.issueType} iconUrl={caseData.victim.issueTypeIcon} />
-            <span className="topbar-case">№ {caseData.caseNumber}</span>
+            <span className="topbar-case">{caseData.caseNumber}</span>
             <span className="topbar-victim">{caseData.victim.title}</span>
           </div>
           {ctx.mock && (
