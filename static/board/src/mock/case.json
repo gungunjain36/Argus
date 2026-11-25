@@ -11,6 +11,11 @@
     "issueType": "Bug",
     "issueTypeIcon": null,
     "priority": "Highest",
+    "assignee": {
+      "name": "Priya Nair",
+      "accountId": "a-priya",
+      "avatar": null
+    },
     "created": "2026-11-20T09:12:00.000+0000",
     "updated": "2026-11-22T16:40:00.000+0000",
     "url": "https://acme.atlassian.net/browse/PAY-311",
@@ -35,6 +40,11 @@
       "issueType": "Bug",
       "issueTypeIcon": null,
       "priority": "Highest",
+      "assignee": {
+        "name": "Priya Nair",
+        "accountId": "a-priya",
+        "avatar": null
+      },
       "created": "2026-11-20T09:12:00.000+0000",
       "updated": "2026-11-22T16:40:00.000+0000",
       "url": "https://acme.atlassian.net/browse/PAY-311",

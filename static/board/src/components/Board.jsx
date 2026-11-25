@@ -11,7 +11,7 @@ import CloseCase from './CloseCase.jsx';
 import Findings from './Findings.jsx';
 import CaseSummary from './CaseSummary.jsx';
 import { Icon, Lozenge, Spinner } from './ui.jsx';
-import { layoutCase, layoutLead, rotationFor } from '../layout.js';
+import { layoutCase, rotationFor, sizeOf, zoneFrames } from '../layout.js';
 import * as api from '../api.js';
 
 const LEGEND = [
@@ -28,6 +28,12 @@ function toFlowNode({ node, x, y, order }, baseDelay = 0.15) {
     position: { x, y },
     data: { node, rot: node.kind === 'victim' ? -1.2 : rotationFor(node.id), delay: baseDelay + order * 0.07 },
   };
+}
+
+/** Puts every card back in its zone, after new cards join the board. Cards glide to their new places. */
+function relayout(flowNodes) {
+  const pos = new Map(layoutCase(flowNodes.map((n) => n.data.node)).map((p) => [p.node.id, { x: p.x, y: p.y }]));
+  return flowNodes.map((n) => (pos.has(n.id) ? { ...n, position: pos.get(n.id) } : n));
 }
 
 /** The same person, issue or document, whatever card id it arrived with. */
@@ -144,27 +150,15 @@ function BoardInner({ caseData, onToast }) {
     }
   }, [initialized, flow]);
 
-  /** Pins cards the agent found, fanned out from the card it found them through. Safe to call repeatedly. */
+  /** Pins cards the agent found into their zones. Safe to call repeatedly. */
   const pinAgentCards = useCallback(
     ({ addedNodes = [], addedEdges = [], steps = [] }, delay = 0.6) => {
       setNodes((ns) => {
         const have = new Set(ns.map((n) => n.id));
         const fresh = addedNodes.filter((n) => !have.has(n.id));
         if (!fresh.length) return ns;
-        const bySource = new Map();
-        for (const n of fresh) {
-          const e = addedEdges.find((x) => x.target === n.id);
-          const src = (e && e.source) || 'victim';
-          if (!bySource.has(src)) bySource.set(src, []);
-          bySource.get(src).push(n);
-        }
-        const add = [];
-        for (const [src, group] of bySource) {
-          const from = ns.find((n) => n.id === src) || ns.find((n) => n.id === 'victim');
-          const around = [...ns, ...add].map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y }));
-          add.push(...layoutLead(from.position, group, around).map((p) => toFlowNode(p, delay)));
-        }
-        return [...ns, ...add.map((n) => ({ ...n, data: { ...n.data, agent: true } }))];
+        const add = fresh.map((n, i) => toFlowNode({ node: n, x: 0, y: 0, order: i }, delay));
+        return relayout([...ns, ...add.map((n) => ({ ...n, data: { ...n.data, agent: true } }))]);
       });
       setEdges((es) => {
         const have = new Set(es.map((e) => e.id));
@@ -248,9 +242,34 @@ function BoardInner({ caseData, onToast }) {
   const allNodes = useMemo(() => nodes.map((n) => n.data.node), [nodes]);
   const selected = allNodes.find((n) => n.id === selectedId) || null;
 
-  const displayNodes = useMemo(
+  // A labelled frame around each zone, drawn under the cards and following them when they move.
+  const frames = useMemo(
     () =>
-      nodes.map((n) => ({
+      zoneFrames(
+        nodes.map((n) => {
+          const [w, h] = sizeOf(n.data.node.kind);
+          return { kind: n.data.node.kind, x: n.position.x, y: n.position.y, w: n.measured?.width || w, h: n.measured?.height || h };
+        })
+      ).map((z) => ({
+        id: `zone-${z.kind}`,
+        type: 'zone',
+        position: { x: z.x, y: z.y },
+        data: z,
+        // sized up front: frames aren't kept in board state, so React Flow would never measure them
+        width: z.w,
+        height: z.h,
+        measured: { width: z.w, height: z.h },
+        draggable: false,
+        selectable: false,
+        focusable: false,
+      })),
+    [nodes]
+  );
+
+  const displayNodes = useMemo(
+    () => [
+      ...frames,
+      ...nodes.map((n) => ({
         ...n,
         data: {
           ...n.data,
@@ -262,7 +281,8 @@ function BoardInner({ caseData, onToast }) {
           closed: n.id === 'victim' && !!closed,
         },
       })),
-    [nodes, focusIds, selectedId, followed, closed]
+    ],
+    [frames, nodes, focusIds, selectedId, followed, closed]
   );
 
   // The story: with nothing else focused, the strings to the top theory's evidence stay lit and the rest go quiet,
@@ -276,14 +296,25 @@ function BoardInner({ caseData, onToast }) {
   }, [inv, caseData]);
 
   const displayEdges = useMemo(
-    () =>
-      edges.map((e) => {
+    () => [
+      ...edges.map((e) => {
         const lit = (focusIds && (focusIds.has(e.target) || focusIds.has(e.source))) || hoverId === e.target || hoverId === e.source || selectedId === e.target;
         const inStory = !focusIds && storyIds && (storyIds.has(e.target) || (e.source !== 'victim' && storyIds.has(e.source)));
         const quiet = !focusIds && storyIds && !inStory && !lit;
-        return { ...e, data: { ...e.data, focused: !!lit || !!inStory, dimmed: !!focusIds && !lit, quiet: !!quiet } };
+        return { ...e, data: { ...e.data, focused: !!lit || !!inStory, dimmed: !!focusIds && !lit, quiet: !!quiet || !!trail } };
       }),
-    [edges, focusIds, hoverId, selectedId, storyIds]
+      // during a replay, the path Argus walked, hop by hop
+      ...((trail && trail.hops) || []).map((h) => ({
+        id: `trail-${h.n}`,
+        source: h.from,
+        target: h.to,
+        type: 'trail',
+        selectable: false,
+        focusable: false,
+        data: { n: h.n, current: trail.current === h.n },
+      })),
+    ],
+    [edges, focusIds, hoverId, selectedId, storyIds, trail]
   );
 
   const doFocus = useCallback(
@@ -316,7 +347,6 @@ function BoardInner({ caseData, onToast }) {
     setFollowing(n.id);
     try {
       const lead = await api.followLead(n.key, n.id);
-      const from = nodes.find((x) => x.id === n.id);
       // Someone or something already on the board gets a new string, not a duplicate card.
       const existingByIdentity = new Map(nodes.map((x) => [identity(x.data.node), x.id]));
       const fresh = [];
@@ -332,8 +362,7 @@ function BoardInner({ caseData, onToast }) {
         ...lead.edges.filter((e) => fresh.some((f) => f.id === e.target)),
         ...reconnect.map((r) => ({ id: `${n.id}->${r.existing}`, source: n.id, target: r.existing, relation: relationOf(r.id) })),
       ].filter((e) => !edges.some((x) => x.id === e.id));
-      const placed = layoutLead(from.position, fresh, nodes.map((x) => ({ node: x.data.node, x: x.position.x, y: x.position.y })));
-      setNodes((ns) => [...ns, ...placed.map((p) => toFlowNode(p, 0.05))]);
+      setNodes((ns) => relayout([...ns, ...fresh.map((x, i) => toFlowNode({ node: x, x: 0, y: 0, order: i }, 0.05))]));
       setEdges((es) => [...es, ...newEdges.map((e, i) => toFlowEdge(e, 0.25 + i * 0.08))]);
       setFollowed((s) => new Set(s).add(n.id));
       setExtraNotes((xs) => [...lead.notes.map((note) => ({ ...note, id: `${n.key}-${note.id}`, clue: `${n.key}: ${note.clue}`, focus: [n.id] })), ...xs]);
@@ -361,10 +390,20 @@ function BoardInner({ caseData, onToast }) {
     setSelectedId(null);
     const steps = inv.steps.filter((s) => s.tool !== 'submit_findings');
     const DWELL = 2600;
+    // The path Argus walked: from the case to the first card of each step it read, in order.
+    const onBoard = new Set(nodes.map((n) => n.id));
+    const seq = ['victim', ...steps.map((s) => s.cards.find((id) => onBoard.has(id)) || 'victim')];
+    const hopsUpTo = (i) => {
+      const hops = [];
+      for (let j = 1; j <= i + 1; j++) if (seq[j - 1] !== seq[j]) hops.push({ from: seq[j - 1], to: seq[j], n: j });
+      return hops;
+    };
     steps.forEach((s, i) => {
       trailTimer.current.push(
         setTimeout(() => {
-          setTrail({ step: i + 1, total: steps.length, note: s.note, thought: s.thought });
+          const hops = hopsUpTo(i);
+          const moved = hops.length && hops[hops.length - 1].n === i + 1;
+          setTrail({ step: i + 1, total: steps.length, note: s.note, thought: s.thought, hops, current: moved ? i + 1 : null });
           const ids = s.cards.length ? s.cards : ['victim'];
           setFocus({ id: `trail-${i}`, ids: new Set(ids) });
           flow.fitView({ nodes: [...ids, 'victim'].map((id) => ({ id })), padding: 0.35, maxZoom: 1, duration: 700 });
@@ -374,7 +413,7 @@ function BoardInner({ caseData, onToast }) {
     trailTimer.current.push(
       setTimeout(() => {
         const top = inv.theories[0];
-        setTrail({ step: steps.length, total: steps.length, note: 'Conclusion', thought: top ? top.text : inv.summary });
+        setTrail({ step: steps.length, total: steps.length, note: 'Conclusion', thought: top ? top.text : inv.summary, hops: hopsUpTo(steps.length - 1), current: null });
         if (top) doFocus(top.id, top.evidence.map((e) => e.card));
       }, steps.length * DWELL)
     );
@@ -510,13 +549,14 @@ function BoardInner({ caseData, onToast }) {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeClick={(_, n) => {
+            if (n.type === 'zone') return;
             setSelectedId(n.id);
             // glide the card up so the details drawer never covers it
             const w = n.measured?.width || 210;
             const h = n.measured?.height || 130;
             flow.setCenter(n.position.x + w / 2, n.position.y + h / 2 + 110, { zoom: Math.max(flow.getZoom(), 0.85), duration: 450 });
           }}
-          onNodeMouseEnter={(_, n) => setHoverId(n.id)}
+          onNodeMouseEnter={(_, n) => n.type !== 'zone' && setHoverId(n.id)}
           onNodeMouseLeave={() => setHoverId(null)}
           onPaneClick={() => { setSelectedId(null); setFocus(null); setNotesOpen(false); stopTrail(); setJustFinished(null); }}
           nodesConnectable={false}
@@ -525,7 +565,7 @@ function BoardInner({ caseData, onToast }) {
           fitView
           proOptions={{ hideAttribution: false }}
         >
-          <Background variant="lines" gap={32} lineWidth={1} />
+          <Background variant="dots" gap={22} size={1.6} />
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
 
@@ -555,6 +595,7 @@ function BoardInner({ caseData, onToast }) {
               exit={{ opacity: 0 }}
             >
               <div className="trail-step">{trail.note === 'Conclusion' ? 'Conclusion' : `Step ${trail.step} of ${trail.total}`}</div>
+              <div className="trail-progress" aria-hidden="true"><span style={{ width: `${(trail.step / trail.total) * 100}%` }} /></div>
               {trail.note !== 'Conclusion' && <div className="trail-note">{trail.note}</div>}
               {trail.thought && <div className="trail-thought">“{trail.thought}”</div>}
             </motion.div>

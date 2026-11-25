@@ -859,3 +859,105 @@ html.is-max .topbar, html.is-max .demo-bar { display: none; }
   box-shadow: var(--shadow-float); font-family: inherit; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none;
 }
 @media (max-width: 600px) { .big-stamp { width: auto; margin: 0; font-size: 22px; padding: 12px 20px; } }
+
+/* ============================================================================================
+   Board zones, hero case card, verdict with a confidence ring, the replay trail, dot grid.
+   ============================================================================================ */
+/* the board: a calm surface with a dot grid */
+.board-canvas { background: var(--ds-surface-sunken, #f8f8f8); }
+.board-canvas .react-flow {
+  --xy-background-pattern-dots-color-default: color-mix(in srgb, var(--ds-border-bold, #7d818a) 40%, transparent);
+}
+.react-flow__background .react-flow__background-pattern.dots { stroke: none; }
+
+/* zones: a soft labelled frame behind each group of cards */
+.react-flow__node-zone { pointer-events: none !important; cursor: default; }
+.zone-suspect { --zone: var(--ds-icon-accent-blue, #357de8); }
+.zone-evidence { --zone: var(--ds-icon-accent-green, #22a06b); }
+.zone-witness { --zone: var(--ds-icon-accent-orange, #e06c00); }
+.zone-prior { --zone: var(--ds-icon-accent-teal, #2898bd); }
+.zone {
+  width: 100%; height: 100%; border-radius: 16px;
+  background: color-mix(in srgb, var(--zone) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zone) 22%, transparent);
+}
+.zone-head { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; color: var(--c-text-subtle); }
+.zone-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--zone); }
+.zone-count { padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--zone) 14%, transparent); font-size: 12px; line-height: 18px; color: var(--c-text-subtle); }
+.zoom-far .zone-head { font-size: 18px; }
+
+/* the case: the hero of the board */
+.card-victim { width: 360px; padding: 0 16px 16px; }
+.card-victim .card-top { margin: 0 -16px 12px; padding: 8px 16px; }
+.card-victim .card-title.is-large { font-size: 20px; line-height: 27px; margin: 8px 0 14px; letter-spacing: -0.01em; }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--c-line); }
+.hero-person { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 13px; font-weight: 600; color: var(--c-text); }
+.hero-person.is-empty { color: var(--c-text-subtlest); font-weight: 500; }
+.hero-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px;
+  background: var(--ds-background-neutral, #0515240f); color: var(--c-text-subtle); font-size: 12px; font-weight: 600;
+}
+.zoom-far .hero-meta { font-size: 15px; }
+
+/* the verdict: a clean card with a yellow edge and a confidence ring */
+.case-summary, html[data-color-mode='dark'] .case-summary {
+  display: flex; align-items: center; gap: 16px; padding: 14px 56px 14px 22px;
+  background: var(--c-surface); border-left: 0; border-bottom: 1px solid var(--c-line); box-shadow: 0 6px 12px -10px #091e4240;
+}
+.case-summary.is-hunch { background: var(--c-surface); }
+.case-summary::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; right: auto; width: 4px; height: auto;
+  background: var(--ds-border-accent-yellow, #b38600);
+}
+.case-summary.is-agent::before { background: var(--ds-border-accent-yellow, #b38600); }
+.case-summary.is-hunch::before { background: var(--c-line-strong); }
+.summary-body { flex: 1; min-width: 0; }
+.case-summary .summary-eyebrow, .case-summary.is-agent .summary-eyebrow { color: var(--c-text-subtle); }
+.case-summary .summary-eyebrow .icon { color: var(--ds-icon-accent-yellow, #b38600); }
+.case-summary .summary-text { margin: 2px 0 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; color: var(--c-text); }
+.case-summary > .summary-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; }
+.case-summary .btn { height: 32px; border: 1px solid var(--c-line); border-radius: 8px; box-shadow: none; background: var(--c-surface); color: var(--c-text); }
+.case-summary .btn:hover { background: var(--ds-background-neutral-subtle-hovered, #0515240f); box-shadow: none; }
+.case-summary .btn-primary, html[data-color-mode='dark'] .case-summary .btn-primary {
+  border-color: transparent; background: var(--ds-background-brand-bold, #1868db); color: var(--ds-text-inverse, #fff);
+}
+.case-summary .btn-primary:hover { background: var(--ds-background-brand-bold-hovered, #1558bc); }
+.case-summary .summary-x { position: absolute; top: 10px; right: 10px; border: 0; background: transparent; }
+.confidence-ring { position: relative; flex: none; display: grid; place-items: center; }
+.confidence-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--c-line); stroke-width: 5; }
+.ring-value { fill: none; stroke: var(--ds-border-brand, #1868db); stroke-width: 5; stroke-linecap: round; }
+.is-hunch .ring-value { stroke: var(--ds-border-bold, #7d818a); }
+.confidence-ring b { font-size: 13px; font-weight: 700; color: var(--c-text); }
+@media (max-width: 760px) {
+  .case-summary, html[data-color-mode='dark'] .case-summary { flex-wrap: wrap; padding-right: 48px; }
+  .case-summary > .summary-actions { flex-basis: 100%; justify-content: flex-start; }
+}
+
+/* the replay: the path Argus walked, hop by hop */
+.trail-glow { fill: none; stroke: var(--ds-border-brand, #1868db); stroke-width: 12; stroke-linecap: round; opacity: 0.16; filter: blur(4px); }
+.trail-glow.is-past { opacity: 0.05; }
+.trail-line { fill: none; stroke: var(--ds-border-brand, #1868db); stroke-width: 3; stroke-linecap: round; }
+.trail-line.is-current { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trail-draw 0.9s cubic-bezier(0.2, 0, 0, 1) forwards; }
+.trail-line.is-past { opacity: 0.45; stroke-dasharray: 0.012 0.012; }
+@keyframes trail-draw { to { stroke-dashoffset: 0; } }
+.trail-dot { fill: var(--ds-background-brand-bold, #1868db); stroke: var(--c-surface); stroke-width: 2; filter: drop-shadow(0 0 6px var(--ds-border-brand, #1868db)); }
+.trail-num {
+  position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
+  background: var(--ds-background-brand-bold, #1868db); color: var(--ds-text-inverse, #fff); font-size: 12px; font-weight: 700; box-shadow: var(--shadow-float);
+}
+.trail-num.is-past { background: var(--c-surface); color: var(--ds-text-brand, #1868db); border: 1px solid var(--ds-border-brand, #1868db); box-shadow: none; }
+.trail-progress { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--c-line); overflow: hidden; }
+.trail-progress span { display: block; height: 100%; border-radius: 2px; background: var(--ds-background-brand-bold, #1868db); transition: width 0.4s var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  .trail-line.is-current { animation: none; stroke-dashoffset: 0; }
+  .trail-dot { display: none; }
+}
+/* replay and live captions sit at the bottom of the board, so they never cover the card being read */
+.trail-caption { top: auto; bottom: 16px; }
+/* cards glide to their new places when the board re-arranges */
+.react-flow__node:not(.dragging) { transition: transform 0.45s cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .react-flow__node { transition: none !important; } }
+html[data-color-mode='dark'] .zone { background: color-mix(in srgb, var(--ds-surface-raised, #242528) 45%, transparent); }
+/* centred without a transform, which the entrance animation would overwrite */
+.trail-caption { left: 16px; right: 16px; width: auto; max-width: 560px; margin: 0 auto; transform: none; }

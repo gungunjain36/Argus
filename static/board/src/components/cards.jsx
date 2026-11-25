@@ -63,13 +63,34 @@ function IssueHead({ node }) {
   );
 }
 
-/** The case itself: Exhibit A. */
+/** How long the case has been open, in the words Jira uses. */
+function openFor(n) {
+  if (n.statusCategory === 'done') return 'Resolved';
+  const days = n.created ? Math.floor((Date.now() - Date.parse(n.created)) / 86400000) : null;
+  if (days == null || Number.isNaN(days)) return null;
+  return days < 1 ? 'Opened today' : `Open ${days} day${days === 1 ? '' : 's'}`;
+}
+
+/** The case itself: the hero of the board, with who owns it and how long it has been open. */
 export const VictimCard = memo(({ data }) => {
   const n = data.node;
+  const age = openFor(n);
   return (
     <CardShell data={data} label={`The case: ${n.key}, ${n.title}`}>
       <IssueHead node={n} />
       <div className="card-title is-large">{n.title}</div>
+      <div className="hero-meta">
+        {n.assignee ? (
+          <span className="hero-person">
+            <Avatar name={n.assignee.name} src={n.assignee.avatar} id={n.assignee.accountId} size={24} />
+            {n.assignee.name}
+          </span>
+        ) : (
+          <span className="hero-person is-empty">Unassigned</span>
+        )}
+        {age && <span className="hero-chip"><Icon name="clock" size={12} /> {age}</span>}
+        {n.priority && <span className="hero-chip">{n.priority}</span>}
+      </div>
       {data.closed && <div className="mini-stamp"><Icon name="check" size={12} /> Case closed</div>}
     </CardShell>
   );
@@ -142,7 +163,19 @@ export const RestrictedCard = memo(({ data }) => (
   </CardShell>
 ));
 
+/** The labelled frame behind a zone of cards. Purely visual: clicks pass through to the board. */
+export const ZoneFrame = memo(({ data }) => (
+  <div className={`zone zone-${data.kind}`} aria-hidden="true">
+    <div className="zone-head">
+      <span className="zone-dot" />
+      {data.label}
+      <span className="zone-count">{data.count}</span>
+    </div>
+  </div>
+));
+
 export const nodeTypes = {
+  zone: ZoneFrame,
   restricted: RestrictedCard,
   victim: VictimCard,
   suspect: SuspectCard,

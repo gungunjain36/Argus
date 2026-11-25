@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react';
+import TrailEdge from './TrailEdge.jsx';
 
 /** Red yarn between two pins: a sagging curve that draws itself in, with a paper tag on hover/focus. */
 function StringEdge({ id, sourceX, sourceY, targetX, targetY, data = {} }) {
@@ -39,4 +40,4 @@ function StringEdge({ id, sourceX, sourceY, targetX, targetY, data = {} }) {
   );
 }
 
-export const edgeTypes = { string: memo(StringEdge) };
+export const edgeTypes = { string: memo(StringEdge), trail: TrailEdge };

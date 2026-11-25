@@ -15,6 +15,13 @@ test('board has the victim and every kind of lead', () => {
   assert.ok(c.edges.every((e) => e.source === 'victim'));
 });
 
+test('the case card names its assignee', () => {
+  const c = build();
+  assert.deepStrictEqual(c.victim.assignee, { name: 'Priya Nair', accountId: 'a-priya', avatar: null });
+  const none = build({ issue: { ...fx.issue, fields: { ...fx.issue.fields, assignee: null } } });
+  assert.strictEqual(none.victim.assignee, null);
+});
+
 test('node ids are unique', () => {
   const ids = build().nodes.map((n) => n.id);
   assert.strictEqual(new Set(ids).size, ids.length);
