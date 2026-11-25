@@ -268,14 +268,16 @@ function BoardInner({ caseData, onToast }) {
   const storyIds = useMemo(() => {
     const top = inv && inv.theories.find((t) => t.status !== 'ruled-out');
     const ids = top ? top.evidence.map((e) => e.card) : (caseData.theories[0] && caseData.theories[0].focus) || [];
-    return ids.length ? new Set(ids) : null;
+    // the case card itself sits at the centre of every string, so it can't mark one out
+    const story = ids.filter((id) => id !== 'victim');
+    return story.length ? new Set(story) : null;
   }, [inv, caseData]);
 
   const displayEdges = useMemo(
     () =>
       edges.map((e) => {
         const lit = (focusIds && (focusIds.has(e.target) || focusIds.has(e.source))) || hoverId === e.target || hoverId === e.source || selectedId === e.target;
-        const inStory = !focusIds && storyIds && (storyIds.has(e.target) || storyIds.has(e.source));
+        const inStory = !focusIds && storyIds && (storyIds.has(e.target) || (e.source !== 'victim' && storyIds.has(e.source)));
         const quiet = !focusIds && storyIds && !inStory && !lit;
         return { ...e, data: { ...e.data, focused: !!lit || !!inStory, dimmed: !!focusIds && !lit, quiet: !!quiet } };
       }),
