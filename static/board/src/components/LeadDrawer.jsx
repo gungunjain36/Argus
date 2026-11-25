@@ -86,6 +86,9 @@ export default function LeadDrawer({ node, caseNumber, onClose, onFollow, onAsk,
         {node.key && <StatusLozenge node={node} />}
         {node.subtitle && <span>{node.subtitle.charAt(0).toUpperCase() + node.subtitle.slice(1)}</span>}
       </div>
+      {node.kind === 'suspect' && (
+        <div className="drawer-note"><Icon name="info" size={14} /> Involved in this issue. Argus looks for what went wrong in the system, never for someone to blame.</div>
+      )}
       {node.kind === 'suspect' && typeof node.share === 'number' && (
         <div className="drawer-sub">{node.share}% of the activity on this case{node.last ? ` · last seen ${node.last.slice(0, 10)}` : ''}</div>
       )}

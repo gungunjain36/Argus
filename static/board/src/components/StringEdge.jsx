@@ -13,7 +13,7 @@ function StringEdge({ id, sourceX, sourceY, targetX, targetY, data = {} }) {
   // point on the quadratic curve at t = 0.5
   const lx = 0.25 * sourceX + 0.5 * mx + 0.25 * targetX;
   const ly = 0.25 * sourceY + 0.5 * my + 0.25 * targetY;
-  const state = data.dimmed ? 'is-dimmed' : data.focused ? 'is-focused' : '';
+  const state = data.dimmed ? 'is-dimmed' : data.focused ? 'is-focused' : data.quiet ? 'is-quiet' : '';
 
   return (
     <>
