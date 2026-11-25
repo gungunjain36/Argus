@@ -620,3 +620,14 @@ textarea:focus, .textfield:focus, .followup input[type='text']:focus { outline: 
   .notebook-scroll { flex: none; overflow: visible; }
   .notebook-actions { position: sticky; bottom: 0; }
 }
+
+/* less text: theories open on demand, Argus's mark on cards is just its icon */
+.theory-line { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.theory-line .confidence { flex: 1; margin: 0; }
+.theory-toggle { flex: none; border: 1px solid var(--c-line-strong); }
+.theory.is-open .evidence-list { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--c-line); }
+.found-by { width: 20px; height: 20px; padding: 0; justify-content: center; }
+.zoom-far .found-by { width: 24px; height: 24px; }
+.findings-summary { color: var(--c-text-subtle); }
+.card-title { font-size: 14px; line-height: 20px; }
+.card-title.is-large { font-size: 17px; line-height: 23px; }

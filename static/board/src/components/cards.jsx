@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { motion } from 'framer-motion';
-import { Avatar, Icon, IssueTypeIcon, Lozenge, StatusLozenge } from './ui.jsx';
+import { Avatar, Icon, IssueTypeIcon, StatusLozenge } from './ui.jsx';
 
 export const KIND_LABEL = {
-  victim: 'Exhibit A · The case',
+  victim: 'Exhibit A',
   suspect: 'Suspect',
   witness: 'Witness',
   evidence: 'Evidence',
@@ -43,8 +43,8 @@ function CardShell({ data, className, children, label, pill }) {
           {pill || KIND_LABEL[kind]}
         </span>
         {agent && (
-          <span className="found-by" title="Found by Argus while investigating">
-            <Icon name="sparkle" size={12} /> Argus
+          <span className="found-by" title="Found by Argus while investigating" aria-label="Found by Argus">
+            <Icon name="sparkle" size={12} />
           </span>
         )}
       </div>
@@ -70,12 +70,6 @@ export const VictimCard = memo(({ data }) => {
     <CardShell data={data} label={`The case: ${n.key}, ${n.title}`}>
       <IssueHead node={n} />
       <div className="card-title is-large">{n.title}</div>
-      <div className="card-meta">
-        {n.priority && <span className="meta-priority">{n.priority} priority</span>}
-        {(n.components || []).map((c) => (
-          <span key={c} className="tag">{c}</span>
-        ))}
-      </div>
       {data.closed && <div className="mini-stamp">Case closed</div>}
     </CardShell>
   );
@@ -90,15 +84,8 @@ export const SuspectCard = memo(({ data }) => {
         <span className="avatar-ring"><Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={40} /></span>
         <div className="person-text">
           <div className="card-title">{n.title}</div>
-          <div className="card-sub">{n.subtitle}</div>
         </div>
       </div>
-      {typeof n.share === 'number' && (
-        <div className="share" title={`${n.share}% of the activity on this issue`}>
-          <span className="share-bar"><span style={{ width: `${n.share}%` }} /></span>
-          <span className="share-num">{n.share}%</span>
-        </div>
-      )}
     </CardShell>
   );
 });
@@ -110,10 +97,6 @@ export const WitnessCard = memo(({ data }) => {
     <CardShell data={data} label={`Witness: ${n.key}, ${n.title}`}>
       <IssueHead node={n} />
       <div className="card-title">{n.title}</div>
-      <div className="card-foot">
-        <span className="relation">{n.relation || (n.subtitle || '').split(' · ')[0]}</span>
-        <span className={`lead-hint ${data.followed ? 'is-done' : ''}`}>{data.followed ? 'Lead followed' : 'Follow the lead →'}</span>
-      </div>
     </CardShell>
   );
 });
@@ -129,12 +112,11 @@ export const EvidenceCard = memo(({ data }) => {
   const n = data.node;
   const look = EVIDENCE_LOOK[n.evidenceType] || EVIDENCE_LOOK.link;
   return (
-    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`} pill={look.label}>
+    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`} >
       <div className="doc">
         <span className={`doc-tile tone-${look.tone}`}><Icon name={look.icon} /></span>
         <div className="doc-text">
           <div className="card-title">{n.title}</div>
-          {n.subtitle && n.subtitle !== n.evidenceType && <div className="card-sub">{n.subtitle.replace(/^page · /, '')}</div>}
         </div>
       </div>
     </CardShell>
@@ -145,12 +127,9 @@ export const EvidenceCard = memo(({ data }) => {
 export const PriorCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} label={`Prior case: ${n.key}, ${n.title}`} pill={n.resolved ? `Prior · solved ${n.resolved.slice(0, 10)}` : 'Prior case'}>
+    <CardShell data={data} label={`Prior case: ${n.key}, ${n.title}`} >
       <IssueHead node={{ ...n, status: n.status || 'Done', statusCategory: n.statusCategory || 'done' }} />
       <div className="card-title">{n.title}</div>
-      {!!n.sharedComponents?.length && (
-        <div className="card-foot"><Lozenge appearance="inprogress">Same {n.sharedComponents.join(', ')}</Lozenge></div>
-      )}
     </CardShell>
   );
 });

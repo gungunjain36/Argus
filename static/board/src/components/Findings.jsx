@@ -79,6 +79,57 @@ function TheoryActions({ t, closed, pinned, onFocus, onMark, onPin }) {
   );
 }
 
+/** One theory: its claim and confidence up front; evidence, quotes and actions one click away. */
+function Theory({ t, closed, pinned, focusId, label, onFocus, onMark, onPin }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <motion.li layout className={`theory ${pinned ? 'is-pinned' : ''} ${t.status ? `is-${t.status}` : ''} ${open ? 'is-open' : ''}`}>
+      <span className="theory-rank" aria-hidden="true">{t.rank}</span>
+      {t.status && (
+        <Lozenge appearance={t.status === 'confirmed' ? 'success' : 'removed'} bold className="theory-status">
+          {t.status === 'confirmed' ? 'Confirmed' : 'Ruled out'}
+        </Lozenge>
+      )}
+      <div className="theory-text">{t.text}</div>
+      <div className="theory-line">
+        <div className="confidence" aria-label={`Confidence ${t.confidence} percent`}>
+          <span className="confidence-bar"><span style={{ width: `${t.confidence}%` }} /></span>
+          <span className="confidence-num">{t.confidence}%</span>
+        </div>
+        <button className="btn btn-subtle btn-compact theory-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? 'Hide' : `Evidence (${t.evidence.length})`}
+        </button>
+      </div>
+      {open && (
+        <>
+          <ul className="evidence-list">
+            {t.evidence.map((e, i) => (
+              <li key={i}>
+                {e.restricted ? (
+                  <span className="ev-chip is-restricted" title="You don't have access to this">
+                    <Icon name="lock" size={12} /> Restricted
+                  </span>
+                ) : (
+                  <button className={`ev-chip ${focusId === `${t.id}-${i}` ? 'is-on' : ''}`} onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
+                    {label(e.card)}
+                  </button>
+                )}
+                {e.quote && <q>{e.quote}</q>}
+                {e.quoteRestricted && (
+                  <q className="is-restricted">
+                    <Icon name="lock" size={12} /> Quoted from something you can’t open
+                  </q>
+                )}
+              </li>
+            ))}
+          </ul>
+          <TheoryActions t={t} closed={closed} pinned={pinned} onFocus={onFocus} onMark={onMark} onPin={onPin} />
+        </>
+      )}
+    </motion.li>
+  );
+}
+
 /** What Argus on Watch found: summary, cited theories, next step, and the controls around them. */
 export default function Findings({ inv, running, onRun, onFocus, focusId, onMark, pinnedId, onPin, onReplay, replaying, label, closed }) {
   if (!inv) {
@@ -124,41 +175,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
 
       <ol className="theories agent-theories">
         {inv.theories.map((t) => (
-          <motion.li key={t.id} layout className={`theory ${pinnedId === t.id ? 'is-pinned' : ''} ${t.status ? `is-${t.status}` : ''}`}>
-            <span className="theory-rank" aria-hidden="true">{t.rank}</span>
-            {t.status && (
-              <Lozenge appearance={t.status === 'confirmed' ? 'success' : 'removed'} bold className="theory-status">
-                {t.status === 'confirmed' ? 'Confirmed' : 'Ruled out'}
-              </Lozenge>
-            )}
-            <div className="theory-text">{t.text}</div>
-            <div className="confidence" aria-label={`Confidence ${t.confidence} percent`}>
-              <span className="confidence-bar"><span style={{ width: `${t.confidence}%` }} /></span>
-              <span className="confidence-num">{t.confidence}%</span>
-            </div>
-            <ul className="evidence-list">
-              {t.evidence.map((e, i) => (
-                <li key={i}>
-                  {e.restricted ? (
-                    <span className="ev-chip is-restricted" title="You don't have access to this">
-                      <Icon name="lock" size={12} /> Restricted
-                    </span>
-                  ) : (
-                    <button className={`ev-chip ${focusId === `${t.id}-${i}` ? 'is-on' : ''}`} onClick={() => onFocus(`${t.id}-${i}`, [e.card])} title="Show on the board">
-                      {label(e.card)}
-                    </button>
-                  )}
-                  {e.quote && <q>{e.quote}</q>}
-                  {e.quoteRestricted && (
-                    <q className="is-restricted">
-                      <Icon name="lock" size={12} /> Quoted from something you can’t open
-                    </q>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <TheoryActions t={t} closed={closed} pinned={pinnedId === t.id} onFocus={onFocus} onMark={onMark} onPin={onPin} />
-          </motion.li>
+          <Theory key={t.id} t={t} closed={closed} pinned={pinnedId === t.id} focusId={focusId} label={label} onFocus={onFocus} onMark={onMark} onPin={onPin} />
         ))}
       </ol>
 
