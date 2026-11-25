@@ -788,3 +788,22 @@ textarea:focus, .textfield:focus, .followup input[type='text']:focus { outline: 
 .topbar-nav a:hover { background: var(--c-sun); color: var(--c-ink); }
 .notebook { border-left: 2px solid var(--c-ink); }
 @media (prefers-reduced-motion: reduce) { .card, .case-card { transition: none; } }
+
+/* Dark theme: the yellow blocks become Atlassian blues, so nothing turns brown. */
+html[data-color-mode='dark'] {
+  --c-sun: var(--ds-background-accent-blue-subtler, #09326c);
+  --c-sun-soft: var(--ds-background-accent-blue-subtlest, #1c2b42);
+  --c-sun-faint: var(--ds-surface-sunken, #18191a);
+}
+html[data-color-mode='dark'] .case-summary { background: var(--ds-background-accent-blue-subtler, #09326c); }
+html[data-color-mode='dark'] .case-summary .btn-primary { background: var(--ds-background-brand-bold, #579dff); color: var(--ds-text-inverse, #1f1f21); }
+html[data-color-mode='dark'] .card-victim { box-shadow: 0 0 0 4px var(--ds-border-brand, #579dff), var(--hard); }
+html[data-color-mode='dark'] .card-victim .card-top { background: var(--ds-background-accent-blue-subtler, #09326c); }
+html[data-color-mode='dark'] .card-victim:hover .card-top { background: var(--ds-background-accent-blue-subtle, #0055cc); color: var(--ds-text, #cecfd2); }
+html[data-color-mode='dark'] .agent-theories > li:first-child .theory-rank,
+html[data-color-mode='dark'] .found-by { background: var(--ds-background-brand-bold, #579dff); color: var(--ds-text-inverse, #1f1f21); }
+html[data-color-mode='dark'] .confidence-bar > span { background: var(--ds-background-brand-bold, #579dff); }
+/* dark orange reads as brown, so witnesses keep a neutral header with an orange label and edge */
+html[data-color-mode='dark'] .card-witness { --kind-soft: var(--ds-background-neutral, #2c2d30); --kind-hover: var(--ds-background-neutral-hovered, #38393c); }
+html[data-color-mode='dark'] .card-witness .card-top { box-shadow: inset 4px 0 0 var(--ds-icon-accent-orange, #f38a3f); }
+html[data-color-mode='dark'] .card-witness .kind-pill { color: var(--ds-text-accent-orange, #fea362); }
