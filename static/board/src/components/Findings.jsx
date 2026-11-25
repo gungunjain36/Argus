@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon, Lozenge, Spinner } from './ui.jsx';
 
@@ -46,6 +47,34 @@ function LiveRun({ running }) {
         </li>
       </ol>
       <p className="hint">Watch the board: Argus lights up each card as it reads it.</p>
+    </div>
+  );
+}
+
+/** The two things you usually do with a theory, with the rest one click away. */
+function TheoryActions({ t, closed, pinned, onFocus, onMark, onPin }) {
+  const [more, setMore] = useState(false);
+  return (
+    <div className="theory-actions">
+      <button className="btn btn-subtle btn-compact" onClick={() => onFocus(t.id, t.evidence.map((e) => e.card))}>Show me</button>
+      {!closed && (
+        <button className={`btn btn-subtle btn-compact ${t.status === 'confirmed' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'confirmed' ? null : 'confirmed')} aria-pressed={t.status === 'confirmed'}>
+          <Icon name="check" size={14} /> {t.status === 'confirmed' ? 'Undo' : 'Confirm'}
+        </button>
+      )}
+      {!closed && !more && (
+        <button className="btn btn-subtle btn-compact" onClick={() => setMore(true)} aria-expanded={false}>More…</button>
+      )}
+      {!closed && more && (
+        <>
+          <button className={`btn btn-subtle btn-compact ${t.status === 'ruled-out' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'ruled-out' ? null : 'ruled-out')} aria-pressed={t.status === 'ruled-out'}>
+            <Icon name="cross" size={14} /> {t.status === 'ruled-out' ? 'Undo' : 'Rule out'}
+          </button>
+          <button className={`btn btn-subtle btn-compact ${pinned ? 'is-on' : ''}`} onClick={() => onPin(pinned ? null : t.id)} aria-pressed={pinned}>
+            <Icon name="pin" size={14} /> {pinned ? 'Pinned' : 'Pin as verdict'}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -128,22 +157,7 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
                 </li>
               ))}
             </ul>
-            <div className="theory-actions">
-              <button className="btn btn-subtle btn-compact" onClick={() => onFocus(t.id, t.evidence.map((e) => e.card))}>Show me</button>
-              {!closed && (
-                <>
-                  <button className={`btn btn-subtle btn-compact ${t.status === 'confirmed' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'confirmed' ? null : 'confirmed')} aria-pressed={t.status === 'confirmed'}>
-                    <Icon name="check" size={14} /> {t.status === 'confirmed' ? 'Undo' : 'Confirm'}
-                  </button>
-                  <button className={`btn btn-subtle btn-compact ${t.status === 'ruled-out' ? 'is-on' : ''}`} onClick={() => onMark(t.id, t.status === 'ruled-out' ? null : 'ruled-out')} aria-pressed={t.status === 'ruled-out'}>
-                    <Icon name="cross" size={14} /> {t.status === 'ruled-out' ? 'Undo' : 'Rule out'}
-                  </button>
-                  <button className={`btn btn-subtle btn-compact ${pinnedId === t.id ? 'is-on' : ''}`} onClick={() => onPin(pinnedId === t.id ? null : t.id)} aria-pressed={pinnedId === t.id}>
-                    <Icon name="pin" size={14} /> {pinnedId === t.id ? 'Pinned' : 'Pin as verdict'}
-                  </button>
-                </>
-              )}
-            </div>
+            <TheoryActions t={t} closed={closed} pinned={pinnedId === t.id} onFocus={onFocus} onMark={onMark} onPin={onPin} />
           </motion.li>
         ))}
       </ol>

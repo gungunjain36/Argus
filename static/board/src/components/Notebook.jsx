@@ -16,8 +16,8 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
 
         {findings}
 
-        <section className="panel-section">
-          <h3>Clues</h3>
+        <details className="panel-section" open={!hasFindings}>
+          <summary><h3>Clues <span className="count">{notes.length}</span></h3></summary>
           {notes.length === 0 && <p className="empty">Nothing suspicious yet. Pull a thread on the board.</p>}
           <ul className="clues">
             <AnimatePresence initial={false}>
@@ -35,13 +35,15 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
               ))}
             </AnimatePresence>
           </ul>
-        </section>
+        </details>
 
-        <section className="panel-section">
-          <h3 className="rule-heading">
-            {hasFindings ? 'Rule hunches' : 'Theories'}
-            {hasFindings && <Lozenge>From patterns, no AI</Lozenge>}
-          </h3>
+        <details className="panel-section" open={!hasFindings}>
+          <summary>
+            <h3 className="rule-heading">
+              {hasFindings ? 'Rule hunches' : 'Theories'} <span className="count">{caseData.theories.length}</span>
+              {hasFindings && <Lozenge>From patterns, no AI</Lozenge>}
+            </h3>
+          </summary>
           {caseData.theories.length === 0 && <p className="empty">No theory yet. Ask the Detective.</p>}
           <ol className="theories">
             {caseData.theories.map((t, i) => (
@@ -62,7 +64,7 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       </div>
 
       <footer className="notebook-actions">

@@ -9,15 +9,16 @@ import Notebook from './Notebook.jsx';
 import LeadDrawer from './LeadDrawer.jsx';
 import CloseCase from './CloseCase.jsx';
 import Findings from './Findings.jsx';
+import CaseSummary from './CaseSummary.jsx';
 import { Icon, Lozenge, Spinner } from './ui.jsx';
 import { layoutCase, layoutLead, rotationFor } from '../layout.js';
 import * as api from '../api.js';
 
 const LEGEND = [
-  ['suspect', 'Suspects'],
-  ['witness', 'Witnesses'],
-  ['evidence', 'Evidence'],
-  ['prior', 'Priors'],
+  ['suspect', 'Suspects', 'People involved in the issue. Argus never blames a person.'],
+  ['witness', 'Witnesses', 'Related issues: blockers, links, parent and subtasks'],
+  ['evidence', 'Evidence', 'Confluence pages, pull requests and other links'],
+  ['prior', 'Priors', 'Similar issues the team already solved'],
 ];
 
 function toFlowNode({ node, x, y, order }, baseDelay = 0.15) {
@@ -92,6 +93,7 @@ function BoardInner({ caseData, onToast }) {
   const [inv, setInv] = useState(null);
   const [running, setRunning] = useState(null);
   const [pollTick, setPollTick] = useState(0);
+  const [summaryHidden, setSummaryHidden] = useState(false);
   const [trail, setTrail] = useState(null); // { step, total, note, thought }
   const [justFinished, setJustFinished] = useState(null); // the conclusion caption after a live run
   const trailTimer = useRef([]);
@@ -261,13 +263,23 @@ function BoardInner({ caseData, onToast }) {
     [nodes, focusIds, selectedId, followed, closed]
   );
 
+  // The story: with nothing else focused, the strings to the top theory's evidence stay lit and the rest go quiet,
+  // so the board tells you where to look first.
+  const storyIds = useMemo(() => {
+    const top = inv && inv.theories.find((t) => t.status !== 'ruled-out');
+    const ids = top ? top.evidence.map((e) => e.card) : (caseData.theories[0] && caseData.theories[0].focus) || [];
+    return ids.length ? new Set(ids) : null;
+  }, [inv, caseData]);
+
   const displayEdges = useMemo(
     () =>
       edges.map((e) => {
         const lit = (focusIds && (focusIds.has(e.target) || focusIds.has(e.source))) || hoverId === e.target || hoverId === e.source || selectedId === e.target;
-        return { ...e, data: { ...e.data, focused: !!lit, dimmed: !!focusIds && !lit } };
+        const inStory = !focusIds && storyIds && (storyIds.has(e.target) || storyIds.has(e.source));
+        const quiet = !focusIds && storyIds && !inStory && !lit;
+        return { ...e, data: { ...e.data, focused: !!lit || !!inStory, dimmed: !!focusIds && !lit, quiet: !!quiet } };
       }),
-    [edges, focusIds, hoverId, selectedId]
+    [edges, focusIds, hoverId, selectedId, storyIds]
   );
 
   const doFocus = useCallback(
@@ -422,9 +434,26 @@ function BoardInner({ caseData, onToast }) {
   return (
     <div className="case-layout">
       <motion.section className={`board ${far ? 'zoom-far' : ''}`} animate={shake} aria-label="Evidence board">
+        <AnimatePresence>
+          {!summaryHidden && !running && (
+            <CaseSummary
+              key="summary"
+              inv={inv}
+              caseData={caseData}
+              closed={!!closed}
+              onShow={doFocus}
+              onConfirm={(id) => mark(id, 'confirmed')}
+              onRun={runArgus}
+              onReplay={replay}
+              onHide={() => setSummaryHidden(true)}
+            />
+          )}
+        </AnimatePresence>
+
+        <div className="board-canvas">
         <div className="board-toolbar" aria-label="What's on the board">
           {LEGEND.map(([k, label]) => (
-            <span key={k} className={`legend legend-${k}`}>
+            <span key={k} className={`legend legend-${k}`} title={LEGEND.find((x) => x[0] === k)[2]}>
               <i aria-hidden="true" />
               <b>{counts[k]}</b> {label}
             </span>
@@ -527,6 +556,7 @@ function BoardInner({ caseData, onToast }) {
           )}
         </AnimatePresence>
 
+        </div>
       </motion.section>
 
       <Notebook
