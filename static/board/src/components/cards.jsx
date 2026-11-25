@@ -119,7 +119,7 @@ export const WitnessCard = memo(({ data }) => {
 });
 
 const EVIDENCE_LOOK = {
-  'pull request': { icon: 'branch', label: 'Pull request', tone: 'purple' },
+  'pull request': { icon: 'branch', label: 'Pull request', tone: 'teal' },
   page: { icon: 'page', label: 'Confluence page', tone: 'blue' },
   link: { icon: 'link', label: 'Link', tone: 'gray' },
 };
@@ -129,7 +129,7 @@ export const EvidenceCard = memo(({ data }) => {
   const n = data.node;
   const look = EVIDENCE_LOOK[n.evidenceType] || EVIDENCE_LOOK.link;
   return (
-    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`} pill={`Evidence · ${look.label}`}>
+    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`} pill={look.label}>
       <div className="doc">
         <span className={`doc-tile tone-${look.tone}`}><Icon name={look.icon} /></span>
         <div className="doc-text">
@@ -149,7 +149,7 @@ export const PriorCard = memo(({ data }) => {
       <IssueHead node={{ ...n, status: n.status || 'Done', statusCategory: n.statusCategory || 'done' }} />
       <div className="card-title">{n.title}</div>
       {!!n.sharedComponents?.length && (
-        <div className="card-foot"><Lozenge appearance="new">Same {n.sharedComponents.join(', ')}</Lozenge></div>
+        <div className="card-foot"><Lozenge appearance="inprogress">Same {n.sharedComponents.join(', ')}</Lozenge></div>
       )}
     </CardShell>
   );

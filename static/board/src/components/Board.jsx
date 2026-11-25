@@ -491,7 +491,7 @@ function BoardInner({ caseData, onToast }) {
           fitView
           proOptions={{ hideAttribution: false }}
         >
-          <Background variant="dots" gap={20} size={1.2} />
+          <Background variant="lines" gap={32} lineWidth={1} />
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
 

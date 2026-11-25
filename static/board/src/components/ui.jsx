@@ -64,7 +64,7 @@ function initials(name) {
     .toUpperCase();
 }
 
-const AVATAR_COLORS = ['blue', 'green', 'purple', 'teal', 'orange', 'magenta', 'lime', 'yellow'];
+const AVATAR_COLORS = ['blue', 'green', 'teal', 'orange', 'lime', 'yellow', 'red'];
 export function colorFor(id) {
   let h = 0;
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -84,7 +84,7 @@ const TYPE_LOOK = {
   bug: { color: 'red', glyph: 'M8 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z' },
   task: { color: 'blue', glyph: 'M11.3 5.3a.75.75 0 0 1 0 1.06l-3.75 3.75a.75.75 0 0 1-1.06 0L4.7 8.33a.75.75 0 1 1 1.06-1.06l1.26 1.25 3.22-3.22a.75.75 0 0 1 1.06 0Z' },
   story: { color: 'green', glyph: 'M5 4h6v8.2L8 10.3 5 12.2V4Z' },
-  epic: { color: 'purple', glyph: 'M9 3 5 9h3l-1 4 4-6H8l1-4Z' },
+  epic: { color: 'orange', glyph: 'M9 3 5 9h3l-1 4 4-6H8l1-4Z' },
   subtask: { color: 'blue', glyph: 'M5 5h6v6H5z' },
 };
 

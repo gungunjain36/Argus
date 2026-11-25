@@ -25,8 +25,6 @@ function StringEdge({ id, sourceX, sourceY, targetX, targetY, data = {} }) {
         style={{ animationDelay: `${data.delay || 0}s` }}
         pathLength={1}
       />
-      {/* a soft light that travels along the strings that matter */}
-      {data.focused && <path d={path} className="yarn-flow" />}
       {data.relation && (
         <EdgeLabelRenderer>
           <div
