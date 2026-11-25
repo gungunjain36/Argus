@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
-    "build": "vite build"
+    "build": "vite build",
+    "build:demo": "VITE_DEMO=1 vite build --outDir demo"
   },
   "dependencies": {
     "@atlaskit/tokens": "^20.14.0",
