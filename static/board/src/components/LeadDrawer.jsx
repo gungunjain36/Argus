@@ -89,6 +89,9 @@ export default function LeadDrawer({ node, caseNumber, onClose, onFollow, onAsk,
       {node.kind === 'suspect' && (
         <div className="drawer-note"><Icon name="info" size={14} /> Involved in this issue. Argus looks for what went wrong in the system, never for someone to blame.</div>
       )}
+      {node.kind === 'prior' && !!node.sharedComponents?.length && (
+        <div className="drawer-sub">Same component as this case: {node.sharedComponents.join(', ')}</div>
+      )}
       {node.kind === 'suspect' && typeof node.share === 'number' && (
         <div className="drawer-sub">{node.share}% of the activity on this case{node.last ? ` · last seen ${node.last.slice(0, 10)}` : ''}</div>
       )}

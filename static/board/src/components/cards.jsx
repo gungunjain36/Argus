@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { motion } from 'framer-motion';
-import { Avatar, Icon, IssueTypeIcon, Lozenge, StatusLozenge, colorFor } from './ui.jsx';
+import { Avatar, Icon, IssueTypeIcon, StatusLozenge } from './ui.jsx';
 
 export const KIND_LABEL = {
-  victim: 'Exhibit A · The victim',
+  victim: 'Exhibit A',
   suspect: 'Suspect',
   witness: 'Witness',
   evidence: 'Evidence',
@@ -12,25 +12,18 @@ export const KIND_LABEL = {
   restricted: 'Restricted',
 };
 
-/** A pushpin in the card's Atlassian accent color. */
-function Pin() {
-  return <span className="pin" aria-hidden="true" />;
-}
+const KIND_ICON = { suspect: null, witness: 'link', evidence: 'page', prior: 'archive', restricted: 'lock' };
 
-/** A strip of tape, for paper evidence. */
-function Tape() {
-  return <span className="tape" aria-hidden="true" />;
-}
-
-/** Shared wrapper: pinned to the board at a slight tilt, with focus/dim state and hidden handles for the string. */
-function CardShell({ data, className, children, label }) {
-  const { node, rot = 0, delay = 0, dimmed, focused, selected, agent } = data;
+/** Shared wrapper: entrance animation, focus/dim state, keyboard access, and the glowing port the string ties to. */
+function CardShell({ data, className, children, label, pill }) {
+  const { node, delay = 0, dimmed, focused, selected, agent } = data;
+  const kind = node.kind;
   return (
     <motion.div
-      className={`card card-${node.kind} ${className || ''} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''}`}
-      initial={{ opacity: 0, scale: 1.15, y: -18, rotate: rot * 3 }}
-      animate={{ opacity: 1, scale: 1, y: 0, rotate: rot }}
-      transition={{ type: 'spring', stiffness: 260, damping: 20, delay }}
+      className={`card card-${kind} ${className || ''} ${dimmed ? 'is-dimmed' : ''} ${focused ? 'is-focused' : ''} ${selected ? 'is-selected' : ''}`}
+      initial={{ opacity: 0, y: 10, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 26, delay }}
       role="button"
       tabIndex={0}
       aria-label={label}
@@ -43,12 +36,18 @@ function CardShell({ data, className, children, label }) {
     >
       <Handle type="target" position={Position.Top} className="card-handle" isConnectable={false} />
       <Handle type="source" position={Position.Top} className="card-handle" isConnectable={false} />
-      {node.kind === 'evidence' || node.kind === 'restricted' ? <Tape /> : <Pin />}
-      {agent && (
-        <span className="found-by" title="Found by Argus while investigating">
-          <Icon name="sparkle" size={12} /> Found by Argus
+      <span className="port" aria-hidden="true" />
+      <div className="card-top">
+        <span className="kind-pill">
+          {KIND_ICON[kind] && <Icon name={KIND_ICON[kind]} size={12} />}
+          {pill || KIND_LABEL[kind]}
         </span>
-      )}
+        {agent && (
+          <span className="found-by" title="Found by Argus while investigating" aria-label="Found by Argus">
+            <Icon name="sparkle" size={12} />
+          </span>
+        )}
+      </div>
       {children}
     </motion.div>
   );
@@ -57,105 +56,80 @@ function CardShell({ data, className, children, label }) {
 function IssueHead({ node }) {
   return (
     <div className="issue-head">
-      <IssueTypeIcon type={node.issueType} iconUrl={node.issueTypeIcon} size={14} />
+      <IssueTypeIcon type={node.issueType} iconUrl={node.issueTypeIcon} size={16} />
       <span className="case-key">{node.key}</span>
       <StatusLozenge node={node} />
     </div>
   );
 }
 
-/** The case itself: a case file with an evidence label. */
+/** The case itself: Exhibit A. */
 export const VictimCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} label={`The victim: ${n.key}, ${n.title}`}>
-      <div className="exhibit">{KIND_LABEL.victim}</div>
+    <CardShell data={data} label={`The case: ${n.key}, ${n.title}`}>
       <IssueHead node={n} />
       <div className="card-title is-large">{n.title}</div>
-      <div className="card-meta">
-        {n.priority && <span>{n.priority} priority</span>}
-        {(n.components || []).map((c) => (
-          <span key={c} className="tag">{c}</span>
-        ))}
-      </div>
       {data.closed && <div className="mini-stamp">Case closed</div>}
     </CardShell>
   );
 });
 
-/** People: a polaroid. */
+/** People involved. */
 export const SuspectCard = memo(({ data }) => {
   const n = data.node;
   return (
     <CardShell data={data} label={`Suspect: ${n.title}, ${n.subtitle}`}>
-      <div className={`photo photo-${colorFor(n.accountId || n.id)}`}>
-        <Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={64} />
-      </div>
-      <div className="polaroid-caption">
-        <div className="card-title">{n.title}</div>
-        <div className="card-sub">{n.subtitle}</div>
-        {typeof n.share === 'number' && (
-          <div className="share" title={`${n.share}% of the activity on this issue`}>
-            <span className="share-bar"><span style={{ width: `${n.share}%` }} /></span>
-            <span className="share-num">{n.share}%</span>
-          </div>
-        )}
-      </div>
-    </CardShell>
-  );
-});
-
-/** Related issues: a ruled index card. */
-export const WitnessCard = memo(({ data }) => {
-  const n = data.node;
-  return (
-    <CardShell data={data} label={`Witness: ${n.key}, ${n.title}`}>
-      <div className="index-lines">
-        <IssueHead node={n} />
-        <div className="card-title">{n.title}</div>
-        <div className="card-foot">
-          <span className="relation">{n.relation || (n.subtitle || '').split(' · ')[0]}</span>
-          <span className={`lead-hint ${data.followed ? 'is-done' : ''}`}>{data.followed ? 'lead followed' : 'follow the lead →'}</span>
+      <div className="person">
+        <span className="avatar-ring"><Avatar name={n.title} src={n.avatar} id={n.accountId || n.id} size={40} /></span>
+        <div className="person-text">
+          <div className="card-title">{n.title}</div>
         </div>
       </div>
     </CardShell>
   );
 });
 
-const EVIDENCE_LOOK = {
-  'pull request': { icon: 'branch', label: 'Pull request' },
-  page: { icon: 'page', label: 'Page' },
-  link: { icon: 'link', label: 'Link' },
-};
-
-/** Pages, pull requests and links: a sheet of paper with a folded corner. */
-export const EvidenceCard = memo(({ data }) => {
+/** Related issues. */
+export const WitnessCard = memo(({ data }) => {
   const n = data.node;
-  const look = EVIDENCE_LOOK[n.evidenceType] || EVIDENCE_LOOK.link;
   return (
-    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`}>
-      <div className="doc-type">
-        <Icon name={look.icon} size={14} /> {look.label}
-      </div>
+    <CardShell data={data} label={`Witness: ${n.key}, ${n.title}`}>
+      <IssueHead node={n} />
       <div className="card-title">{n.title}</div>
-      {n.subtitle && n.subtitle !== n.evidenceType && <div className="card-sub">{n.subtitle.replace(/^page · /, '')}</div>}
     </CardShell>
   );
 });
 
-/** Similar solved issues: a manila case folder. */
+const EVIDENCE_LOOK = {
+  'pull request': { icon: 'branch', label: 'Pull request', tone: 'teal' },
+  page: { icon: 'page', label: 'Confluence page', tone: 'blue' },
+  link: { icon: 'link', label: 'Link', tone: 'gray' },
+};
+
+/** Pages, pull requests and links. */
+export const EvidenceCard = memo(({ data }) => {
+  const n = data.node;
+  const look = EVIDENCE_LOOK[n.evidenceType] || EVIDENCE_LOOK.link;
+  return (
+    <CardShell data={data} label={`Evidence (${look.label}): ${n.title}`} >
+      <div className="doc">
+        <span className={`doc-tile tone-${look.tone}`}><Icon name={look.icon} /></span>
+        <div className="doc-text">
+          <div className="card-title">{n.title}</div>
+        </div>
+      </div>
+    </CardShell>
+  );
+});
+
+/** Similar issues the team already solved. */
 export const PriorCard = memo(({ data }) => {
   const n = data.node;
   return (
-    <CardShell data={data} label={`Prior case: ${n.key}, ${n.title}`}>
-      <div className="folder-tab">Prior · {n.resolved ? `solved ${n.resolved.slice(0, 10)}` : 'on file'}</div>
-      <div className="folder-body">
-        <IssueHead node={{ ...n, status: n.status || 'Done', statusCategory: n.statusCategory || 'done' }} />
-        <div className="card-title">{n.title}</div>
-        {!!n.sharedComponents?.length && (
-          <div className="card-foot"><Lozenge appearance="new">Same {n.sharedComponents.join(', ')}</Lozenge></div>
-        )}
-      </div>
+    <CardShell data={data} label={`Prior case: ${n.key}, ${n.title}`} >
+      <IssueHead node={{ ...n, status: n.status || 'Done', statusCategory: n.statusCategory || 'done' }} />
+      <div className="card-title">{n.title}</div>
     </CardShell>
   );
 });
@@ -163,7 +137,6 @@ export const PriorCard = memo(({ data }) => {
 /** A card Argus used that this viewer isn't allowed to open: it holds its place on the board, nothing more. */
 export const RestrictedCard = memo(({ data }) => (
   <CardShell data={{ ...data, node: { ...data.node, kind: 'restricted' } }} label="Restricted: you don't have access to this">
-    <div className="doc-type"><Icon name="lock" size={14} /> Restricted</div>
     <div className="card-title">{data.node.title}</div>
     <div className="card-sub">{data.node.subtitle}</div>
   </CardShell>

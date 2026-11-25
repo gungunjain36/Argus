@@ -96,7 +96,7 @@ export default function Archive() {
             <span className="case-card-verdict">{c.verdict}</span>
             <span className="case-card-foot">
               {c.agent && (
-                <Lozenge appearance={c.agent.hit ? 'new' : 'default'}>
+                <Lozenge appearance={c.agent.hit ? 'success' : 'default'}>
                   {c.agent.hit ? `✓ Argus called it · theory ${c.agent.rank}` : '✗ Argus missed it'}
                 </Lozenge>
               )}

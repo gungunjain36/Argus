@@ -27,7 +27,7 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
             </>
           ) : (
             <>
-              <Icon name="search" size={14} /> Top hunch · from patterns, no AI yet
+              <Icon name="search" size={14} /> Top hunch
             </>
           )}
         </span>
@@ -45,11 +45,6 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
         <span className="confidence-num">{(top || hunch).confidence}% confidence</span>
       </div>
 
-      {top && inv.nextStep && (
-        <p className="summary-next">
-          <b>Next step:</b> {inv.nextStep.text}
-        </p>
-      )}
 
       <div className="summary-actions">
         <button className="btn btn-primary btn-compact" onClick={() => onShow(top ? top.id : hunch.id, evidence)}>
@@ -60,16 +55,10 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
             <Icon name="check" size={14} /> Confirm
           </button>
         )}
-        {top ? (
-          <button className="btn btn-subtle btn-compact" onClick={onReplay}>
-            <Icon name="play" size={14} /> How Argus got here
+        {!top && !closed && (
+          <button className="btn btn-default btn-compact" onClick={onRun}>
+            <Icon name="sparkle" size={14} /> Run Argus
           </button>
-        ) : (
-          !closed && (
-            <button className="btn btn-default btn-compact" onClick={onRun}>
-              <Icon name="sparkle" size={14} /> Run Argus
-            </button>
-          )
         )}
       </div>
     </motion.section>

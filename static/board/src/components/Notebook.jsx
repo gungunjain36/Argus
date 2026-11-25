@@ -9,10 +9,10 @@ export default function Notebook({ caseData, focusId, onFocus, pinnedId, onPin, 
     <aside className="notebook" aria-label="Detective's notebook">
       <div className="notebook-scroll">
         <header className="notebook-head">
-          <span className="notebook-label">Detective's notebook</span>
+          <div className="notebook-label">Detective's notebook</div>
           <span className="notebook-case">Case № {caseData.caseNumber}</span>
         </header>
-        <Typewriter key={caseData.opening} className="opening" text={`“${caseData.opening}”`} />
+        {!hasFindings && <Typewriter key={caseData.opening} className="opening" text={`“${caseData.opening}”`} />}
 
         {findings}
 
