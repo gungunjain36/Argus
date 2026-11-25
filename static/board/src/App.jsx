@@ -27,6 +27,18 @@ function useFlag() {
 
 const FLAG_ICON = { success: 'success', warning: 'warning', info: 'info' };
 
+/** Preview only: switch between the three places Argus appears in Jira. Uses the link's #part. */
+function DemoNav() {
+  return (
+    <nav className="topbar-nav" aria-label="Preview views">
+      <a href="#board">Board</a>
+      <a href="#teaser">Issue panel</a>
+      <a href="#archive">Archive</a>
+      <a href="#board-fresh">Run Argus live</a>
+    </nav>
+  );
+}
+
 export default function App() {
   const [ctx, setCtx] = useState(null);
   const [caseData, setCaseData] = useState(null);
@@ -35,6 +47,10 @@ export default function App() {
 
   useEffect(() => {
     api.getContext().then(setCtx, (e) => setError(e.message || String(e)));
+    // In the preview, the #part picks the view; reload so mock state starts fresh for each view.
+    const onHash = () => window.location.reload();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   useEffect(() => {
@@ -55,8 +71,14 @@ export default function App() {
     );
   else if (!ctx || (ctx.mode !== 'archive' && !caseData))
     body = <div className="state-msg loading"><Spinner size={24} label="Loading the case" /></div>;
-  else if (ctx.mode === 'archive') body = <Archive />;
-  else if (ctx.mode === 'teaser') body = <Teaser caseData={caseData} onOpen={() => api.openBoardModal(ctx.issueKey)} />;
+  else if (ctx.mode === 'archive') body = <>{ctx.mock && <div className="demo-bar"><DemoNav /></div>}<Archive /></>;
+  else if (ctx.mode === 'teaser')
+    body = (
+      <>
+        {ctx.mock && <div className="demo-bar"><DemoNav /></div>}
+        <div className="demo-panel"><Teaser caseData={caseData} onOpen={() => api.openBoardModal(ctx.issueKey)} /></div>
+      </>
+    );
   else
     body = (
       <div className="case-app">
@@ -69,11 +91,7 @@ export default function App() {
             <span className="topbar-victim">{caseData.victim.title}</span>
           </div>
           {ctx.mock && (
-            <nav className="topbar-nav" aria-label="Preview views">
-              <a href="?view=board">Board</a>
-              <a href="?view=teaser">Issue panel</a>
-              <a href="?view=archive">Archive</a>
-            </nav>
+            <DemoNav />
           )}
         </header>
         <Board caseData={caseData} onToast={showToast} />

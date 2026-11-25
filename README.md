@@ -75,6 +75,13 @@ The preview runs at http://localhost:5173 with mock data. Views: `?view=board`, 
 see how a failed run is reported. Add `&theme=dark` or `&theme=light` to check both Jira themes (by default the
 preview follows your system).
 
+### Hosted demo
+
+`npm --prefix static/board run build:demo` builds the board into `static/board/demo/` in demo mode: it always runs on the
+bundled sample data, even inside a frame, so it can be hosted as a static page. Views are picked with the link's `#`:
+`#board`, `#teaser`, `#archive`, and `#board-fresh` to run Argus live from an empty notebook (add `-fail` to see a
+failed run).
+
 ## Get it running on Jira
 
 ### 1. One-time setup
