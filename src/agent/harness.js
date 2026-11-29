@@ -22,7 +22,7 @@ RULES
 - Use tools to read before you conclude. Start by reading the case itself. Then pull the threads that matter: blockers, the change that preceded the problem, similar solved cases and their fixes. Stop when you have enough; you have at most {{maxSteps}} tool calls.
 - Finish by calling submit_findings. Every theory must cite card ids from the board. Quotes must be copied exactly from text a tool returned. Never invent facts, keys, people or quotes.
 - Never blame a person. People are involved, not at fault. Fix the system.
-- Be brief and plain.`;
+- Be brief and plain. Write each theory as a short headline of at most 20 words; put the details in the evidence.`;
 
 function normalize(s) {
   return String(s || '')
