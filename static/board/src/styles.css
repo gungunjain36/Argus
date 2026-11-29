@@ -821,3 +821,41 @@ html.is-max .topbar, html.is-max .demo-bar { display: none; }
 .case-layout.is-max.notes-open .notebook { transform: none; visibility: visible; transition: transform 0.25s var(--ease), visibility 0s; }
 @media (prefers-reduced-motion: reduce) { .case-layout.is-max .notebook { transition: none; } }
 .notebook-hide { margin-left: 8px; flex: none; }
+
+/* ============================================================================================
+   Modern finish: no connector dots, no rubber stamps or typewriter type, sentence-case labels,
+   softer corners. Status badges are rounded pills in Atlassian's success and neutral colors.
+   ============================================================================================ */
+.port { display: none; }
+.card { border-radius: 12px; }
+.card-top { border-radius: 11px 11px 0 0; }
+.findings, .panel-section, .theory, .next-step, .drawer, .trail-caption, .modal, .teaser-folder, .metrics, .case-card, .board-toolbar, .react-flow__controls { border-radius: 12px; }
+.findings-head, .panel-section > summary, .case-card-tab, .modal-head { border-radius: 11px 11px 0 0; }
+.trail-caption::after { border-radius: 11px 0 0 11px; }
+
+/* labels in sentence case, no wide letter-spacing */
+.kind-pill, .summary-eyebrow, .notebook-label, .panel-section h3, .trail-step, .teaser-label, .eyebrow, .metric-label, .case-card-tab {
+  text-transform: none; letter-spacing: 0;
+}
+.kind-pill { font-size: 12px; font-weight: 600; }
+.notebook-label, .panel-section h3, .summary-eyebrow, .trail-step, .teaser-label { font-size: 12px; font-weight: 600; }
+
+/* badges instead of stamps */
+.mini-stamp, .folder-stamp, .notebook-case, .teaser-tab {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 10px; border: 0; border-radius: 999px; transform: none;
+  font-family: inherit; font-size: 12px; font-weight: 600; line-height: 22px; letter-spacing: 0; text-transform: none; white-space: nowrap; opacity: 1;
+}
+.mini-stamp, .folder-stamp { background: var(--ds-background-success, #dcfff1); color: var(--ds-text-success, #216e4e); }
+.notebook-case, .teaser-tab { background: var(--ds-background-neutral, #0515240f); color: var(--c-text-subtle); }
+.notebook-case { margin-top: 0; }
+.mini-stamp { margin-top: 10px; }
+.teaser-row .mini-stamp { margin-top: 0; }
+
+/* closing a case: a clean success badge that pops in, not a rubber stamp */
+.big-stamp {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  left: 50%; top: 42%; width: auto; margin: 0; padding: 16px 28px; white-space: nowrap;
+  border: 0; border-radius: 16px; background: var(--ds-background-success-bold, #1f845a); color: var(--ds-text-inverse, #fff);
+  box-shadow: var(--shadow-float); font-family: inherit; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none;
+}
+@media (max-width: 600px) { .big-stamp { width: auto; margin: 0; font-size: 22px; padding: 12px 20px; } }

@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter'; // the interface face
-import '@fontsource/special-elite/400.css'; // typewriter accents for the case theme: stamps and case numbers
 import '@xyflow/react/dist/style.css';
 import './styles.css';
 import App from './App.jsx';

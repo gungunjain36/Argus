@@ -52,8 +52,7 @@ export default function CloseCase({ caseData, pinned, onCancel, onSubmit }) {
         transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
       >
         <div className="modal-head">
-          <h2 id="close-case-title">Verdict · Case № {caseData.caseNumber}</h2>
-          <span className="sheet-file">Form CF-1</span>
+          <h2 id="close-case-title">Close {caseData.caseNumber}</h2>
         </div>
         <div className="modal-body">
         <label className="field">

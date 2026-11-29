@@ -565,13 +565,13 @@ function BoardInner({ caseData, onToast }) {
           {stamp && (
             <motion.div
               className="big-stamp"
-              initial={{ scale: 3, opacity: 0, rotate: -24 }}
-              animate={{ scale: 1, opacity: 1, rotate: -12 }}
+              initial={{ scale: 0.85, opacity: 0, x: '-50%', y: '-40%' }}
+              animate={{ scale: 1, opacity: 1, x: '-50%', y: '-50%' }}
               exit={{ opacity: 0, transition: { duration: 0.5 } }}
-              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
               role="status"
             >
-              Case closed
+              <Icon name="success" size={24} /> Case closed
             </motion.div>
           )}
         </AnimatePresence>

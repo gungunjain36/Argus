@@ -102,7 +102,7 @@ export default function Archive() {
               )}
               {!!c.followUps?.length && <span className="subtlest">Follow-ups: {c.followUps.join(', ')}</span>}
             </span>
-            <span className="folder-stamp" aria-hidden="true">Closed</span>
+            <span className="folder-stamp" aria-hidden="true"><Icon name="check" size={12} /> Closed</span>
           </motion.button>
         ))}
       </div>
