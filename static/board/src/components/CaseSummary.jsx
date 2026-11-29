@@ -1,8 +1,32 @@
 import { motion } from 'framer-motion';
 import { Icon, Lozenge } from './ui.jsx';
 
+/** How sure Argus is, as a small ring with the number inside. */
+function ConfidenceRing({ value, size = 52 }) {
+  const r = (size - 8) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="confidence-ring" role="img" aria-label={`Confidence ${value} percent`} style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} />
+        <motion.circle
+          className="ring-value"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - value / 100) }}
+          transition={{ duration: 0.9, ease: [0.2, 0, 0, 1], delay: 0.2 }}
+        />
+      </svg>
+      <b>{value}%</b>
+    </span>
+  );
+}
+
 /**
- * The answer first: the top theory, how sure Argus is, and the next step, pinned to the top of the board.
+ * The answer first: the top theory and how sure Argus is, pinned to the top of the board.
  * With no investigation yet it shows the strongest rule hunch and offers to run Argus.
  */
 export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, onReplay, onHide, closed }) {
@@ -19,32 +43,26 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
     >
-      <div className="summary-head">
-        <span className="summary-eyebrow">
-          {top ? (
-            <>
-              <Icon name="sparkle" size={14} /> Argus's verdict
-            </>
-          ) : (
-            <>
-              <Icon name="search" size={14} /> Top hunch
-            </>
-          )}
-        </span>
-        {top && top.status === 'confirmed' && <Lozenge appearance="success" bold>Confirmed</Lozenge>}
-        {closed && <Lozenge appearance="success">Case closed</Lozenge>}
-        <button className="btn btn-subtle btn-compact btn-icon summary-x" onClick={onHide} aria-label="Hide the summary">
-          <Icon name="close" size={14} />
-        </button>
+      <ConfidenceRing value={(top || hunch).confidence} />
+
+      <div className="summary-body">
+        <div className="summary-head">
+          <span className="summary-eyebrow">
+            {top ? (
+              <>
+                <Icon name="sparkle" size={14} /> Argus's verdict
+              </>
+            ) : (
+              <>
+                <Icon name="search" size={14} /> Top hunch, from patterns
+              </>
+            )}
+          </span>
+          {top && top.status === 'confirmed' && <Lozenge appearance="success" bold>Confirmed</Lozenge>}
+          {closed && <Lozenge appearance="success">Case closed</Lozenge>}
+        </div>
+        <p className="summary-text">{top ? top.text : hunch.text}</p>
       </div>
-
-      <p className="summary-text">{top ? top.text : hunch.text}</p>
-
-      <div className="confidence" aria-label={`Confidence ${(top || hunch).confidence} percent`}>
-        <span className="confidence-bar"><span style={{ width: `${(top || hunch).confidence}%` }} /></span>
-        <span className="confidence-num">{(top || hunch).confidence}% confidence</span>
-      </div>
-
 
       <div className="summary-actions">
         <button className="btn btn-primary btn-compact" onClick={() => onShow(top ? top.id : hunch.id, evidence)}>
@@ -55,12 +73,21 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
             <Icon name="check" size={14} /> Confirm
           </button>
         )}
+        {top && (
+          <button className="btn btn-default btn-compact" onClick={onReplay} title="Watch Argus's investigation again, step by step">
+            <Icon name="play" size={14} /> Replay
+          </button>
+        )}
         {!top && !closed && (
           <button className="btn btn-default btn-compact" onClick={onRun}>
             <Icon name="sparkle" size={14} /> Run Argus
           </button>
         )}
       </div>
+
+      <button className="btn btn-subtle btn-compact btn-icon summary-x" onClick={onHide} aria-label="Hide the summary">
+        <Icon name="close" size={14} />
+      </button>
     </motion.section>
   );
 }

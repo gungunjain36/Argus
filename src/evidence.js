@@ -90,6 +90,9 @@ function buildCase({ issue, remoteLinks = [], priors = [], pages = [], siteUrl =
     statusCategory: f.status && f.status.statusCategory && f.status.statusCategory.key,
     ...issueLook(f),
     priority: f.priority && f.priority.name,
+    assignee: f.assignee
+      ? { name: f.assignee.displayName, accountId: f.assignee.accountId, avatar: (f.assignee.avatarUrls || {})['48x48'] || null }
+      : null,
     created: f.created,
     updated: f.updated,
     url: issueUrl(siteUrl, issue.key),

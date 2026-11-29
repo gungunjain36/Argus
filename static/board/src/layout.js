@@ -1,15 +1,6 @@
-// Places cards on the corkboard: the victim in the middle, each kind of lead in its own quadrant,
-// with a little hand-pinned randomness (stable per card, so the board doesn't jump on re-render).
+// Places cards on the board: the case in the middle and each kind of lead in its own zone around it.
 
-const SECTORS = {
-  suspect: [198, 262],   // top-left
-  evidence: [278, 342],  // top-right
-  prior: [22, 62],       // bottom-right
-  witness: [118, 160],   // bottom-left
-};
-
-const SIZE = { victim: [320, 230], suspect: [220, 112], prior: [240, 168], default: [240, 150] };
-const GAP = 22;
+const SIZE = { victim: [360, 250], suspect: [220, 112], prior: [240, 168], default: [240, 150] };
 
 const sizeOf = (kind) => SIZE[kind] || SIZE.default;
 
@@ -27,102 +18,85 @@ export function rotationFor(id) {
   return jitter(`r${id}`, 3.2);
 }
 
-function centerOffset(kind) {
-  const [w, h] = sizeOf(kind);
-  return { x: -w / 2, y: -h / 2 };
-}
+// ---------- Zones ----------
+// The case sits in the middle. People stand to its left, evidence to its right, related tickets below it and
+// past cases along the bottom. Slots fill from the middle outward, so a zone with two cards still looks centred.
+
+const CENTER_OUT = [1, 2, 0, 3];
+const PITCH_GAP = 24;
+const [VW, VH] = SIZE.victim;
+const ZONE_GAP = 150;
 
 /**
- * Nudges cards apart until no two overlap. `fixed` cards (already on the board, or the victim) never move.
- * Each pass pushes overlapping pairs apart along the axis where they overlap least.
+ * The top-left corner of slot `i` in the zone for `kind`. People and evidence stand in columns of four either
+ * side of the case; related tickets, then past cases, sit in rows of two beneath it, between those columns.
+ * `rowsAbove` = rows of related tickets, to know where past cases start.
  */
-export function resolveOverlaps(placed, fixed = []) {
-  const box = (p) => {
-    const [w, h] = sizeOf(p.node.kind);
-    return { x: p.x, y: p.y, w, h };
-  };
-  const movable = placed.map((p) => ({ p, b: box(p), fixed: false }));
-  const all = [...fixed.map((p) => ({ p, b: box(p), fixed: true })), ...movable];
-  for (let pass = 0; pass < 60; pass++) {
-    let moved = false;
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i];
-        const c = all[j];
-        if (a.fixed && c.fixed) continue;
-        const ox = Math.min(a.b.x + a.b.w, c.b.x + c.b.w) - Math.max(a.b.x, c.b.x) + GAP;
-        const oy = Math.min(a.b.y + a.b.h, c.b.y + c.b.h) - Math.max(a.b.y, c.b.y) + GAP;
-        if (ox <= 0 || oy <= 0) continue;
-        moved = true;
-        const dx = c.b.x + c.b.w / 2 - (a.b.x + a.b.w / 2) || 1;
-        const dy = c.b.y + c.b.h / 2 - (a.b.y + a.b.h / 2) || 1;
-        const share = a.fixed ? [0, 1] : c.fixed ? [1, 0] : [0.5, 0.5];
-        if (ox < oy) {
-          const push = ox * Math.sign(dx);
-          a.b.x -= push * share[0];
-          c.b.x += push * share[1];
-        } else {
-          const push = oy * Math.sign(dy);
-          a.b.y -= push * share[0];
-          c.b.y += push * share[1];
-        }
-      }
-    }
-    if (!moved) break;
+function slot(kind, i, rowsAbove = 1) {
+  const [w, h] = sizeOf(kind);
+  const rowPitch = h + PITCH_GAP;
+  const colPitch = w + 32;
+  if (kind === 'suspect' || kind === 'evidence') {
+    const col = Math.floor(i / 4);
+    const row = CENTER_OUT[i % 4];
+    const top = -(4 * rowPitch - PITCH_GAP) / 2;
+    const x = kind === 'suspect' ? -VW / 2 - ZONE_GAP - w - col * colPitch : VW / 2 + ZONE_GAP + col * colPitch;
+    return { x, y: top + row * rowPitch };
   }
-  return movable.map(({ p, b }) => ({ ...p, x: b.x, y: b.y }));
+  const r = Math.floor(i / 2);
+  const c = i % 2;
+  const left = -(2 * colPitch - 32) / 2;
+  const witnessTop = VH / 2 + 100;
+  const witnessPitch = sizeOf('witness')[1] + PITCH_GAP;
+  const top = kind === 'prior' ? witnessTop + rowsAbove * witnessPitch + 80 : witnessTop;
+  return { x: left + c * colPitch, y: top + r * rowPitch };
 }
+
+const ZONE_OF = { suspect: 'suspect', evidence: 'evidence', witness: 'witness', prior: 'prior' };
+const zoneOf = (n) => ZONE_OF[n.kind] || 'evidence';
 
 /** Initial positions for every card of a freshly opened case. */
 export function layoutCase(nodes) {
-  const byKind = {};
-  for (const n of nodes) (byKind[n.kind] ||= []).push(n);
   const placed = [];
   let order = 0;
   const victim = nodes.find((n) => n.kind === 'victim');
-  if (victim) placed.push({ node: victim, x: centerOffset('victim').x, y: centerOffset('victim').y, order: order++ });
-
+  if (victim) placed.push({ node: victim, x: -VW / 2, y: -VH / 2, order: order++ });
+  const counts = {};
+  const witnesses = nodes.filter((n) => n.kind !== 'victim' && zoneOf(n) === 'witness').length;
+  const rows = Math.max(1, Math.ceil(witnesses / 2));
   for (const kind of ['suspect', 'evidence', 'witness', 'prior']) {
-    const list = byKind[kind] || [];
-    const [a0, a1] = SECTORS[kind];
-    list.forEach((n, i) => {
-      const t = list.length === 1 ? 0.5 : i / (list.length - 1);
-      const deg = a0 + (a1 - a0) * t;
-      const rad = (deg * Math.PI) / 180;
-      const rx = 400 + (i % 2) * 60;
-      const ry = 285 + (i % 2) * 36;
-      const off = centerOffset(kind);
-      placed.push({
-        node: n,
-        x: Math.cos(rad) * rx + off.x + jitter(n.id, 18),
-        y: Math.sin(rad) * ry + off.y + jitter(`y${n.id}`, 14),
-        order: order++,
-      });
-    });
+    for (const n of nodes) {
+      if (n.kind === 'victim' || zoneOf(n) !== kind) continue;
+      const i = (counts[kind] = (counts[kind] || 0) + 1) - 1;
+      placed.push({ node: n, ...slot(kind, i, rows), order: order++ });
+    }
   }
-  const [victimPlaced, ...rest] = victim ? placed : [null, ...placed];
-  return victimPlaced ? [victimPlaced, ...resolveOverlaps(rest, [victimPlaced])] : resolveOverlaps(rest);
+  return placed;
 }
 
-/**
- * Positions for cards discovered by following a lead: fanned out beyond the lead's card.
- * `existing` is [{ node, x, y }] for cards already on the board, which the new cards steer around.
- */
-export function layoutLead(fromPos, newNodes, existing = []) {
-  const cx = fromPos.x + 120;
-  const cy = fromPos.y + 70;
-  const base = Math.atan2(cy, cx); // away from the board's center
-  const spread = Math.min(2.3, 0.75 * newNodes.length);
-  const fanned = newNodes.map((n, i) => {
-    const t = newNodes.length === 1 ? 0 : i / (newNodes.length - 1) - 0.5;
-    const ang = base + t * spread;
-    const reach = 1 + (i % 2) * 0.22; // stagger alternate cards outward so they don't stack
-    return {
-      node: n,
-      x: cx + Math.cos(ang) * 300 * reach - 120 + jitter(n.id, 12),
-      y: cy + Math.sin(ang) * 215 * reach - 70 + jitter(`y${n.id}`, 10),
-      order: i,
-    };
-  });
-  return resolveOverlaps(fanned, existing);
+/** The frame around each zone, from where its cards are now. `cards` is [{ kind, x, y, w, h }]. */
+export const ZONE_LABEL = { suspect: 'People', evidence: 'Evidence', witness: 'Related tickets', prior: 'Past cases' };
+export function zoneFrames(cards, pad = 20, head = 34) {
+  const box = {};
+  for (const c of cards) {
+    if (c.kind === 'victim') continue;
+    const k = ZONE_OF[c.kind] || 'evidence';
+    const b = (box[k] ||= { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, count: 0 });
+    b.x0 = Math.min(b.x0, c.x);
+    b.y0 = Math.min(b.y0, c.y);
+    b.x1 = Math.max(b.x1, c.x + c.w);
+    b.y1 = Math.max(b.y1, c.y + c.h);
+    b.count += 1;
+  }
+  return Object.entries(box).map(([kind, b]) => ({
+    kind,
+    label: ZONE_LABEL[kind],
+    count: b.count,
+    x: b.x0 - pad,
+    y: b.y0 - pad - head,
+    w: b.x1 - b.x0 + pad * 2,
+    h: b.y1 - b.y0 + pad * 2 + head,
+  }));
 }
+
+export { sizeOf };
