@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="16" fill="#1868DB"/>
-  <circle cx="32" cy="32" r="15" fill="none" stroke="#FFFFFF" stroke-width="4"/>
-  <circle cx="32" cy="32" r="5.5" fill="#FFFFFF"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><defs>
+  <linearGradient id="argus-g" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#2F8CFF"/><stop offset="1" stop-color="#0A4FE0"/></linearGradient>
+  <linearGradient id="argus-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3FB8"/><stop offset="1" stop-color="#0A4FE0"/></linearGradient>
+  <mask id="argus-m"><rect width="120" height="120" fill="#fff"/><circle cx="76" cy="76" r="29" fill="#000"/><path d="M89 89 L104 104" stroke="#000" stroke-width="26" stroke-linecap="round"/><path d="M76 76 L120 76 L120 120 L76 120 Z" fill="#000"/></mask></defs>
+  <g mask="url(#argus-m)">
+    <path d="M14 100 L48 22 Q52 14 60 14 Q68 14 72 22 L106 100 Q109 108 100 108 L84 108 L60 52 L36 108 L20 108 Q11 108 14 100Z" fill="url(#argus-g)"/>
+    <path d="M58 48 L74 86 L58 108 L38 108 Z" fill="url(#argus-d)" opacity=".32"/>
+  </g>
+  <circle cx="76" cy="76" r="18" fill="none" stroke="url(#argus-g)" stroke-width="9"/>
+  <path d="M89 89 L102 102" stroke="url(#argus-g)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M90 38 L96 28" stroke="url(#argus-g)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M100 50 L110 45" stroke="url(#argus-g)" stroke-width="6" stroke-linecap="round"/></svg>
