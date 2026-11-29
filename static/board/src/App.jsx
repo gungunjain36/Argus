@@ -84,7 +84,7 @@ export default function App() {
       <div className="case-app">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="brand"><img src="./icon.svg" alt="" width="20" height="20" /> Argus</span>
+            <span className="brand"><img src="./icon-small.svg" alt="" width="20" height="20" /> Argus</span>
             <span className="topbar-sep" aria-hidden="true">/</span>
             <IssueTypeIcon type={caseData.victim.issueType} iconUrl={caseData.victim.issueTypeIcon} />
             <span className="topbar-case">{caseData.caseNumber}</span>

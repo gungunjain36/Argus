@@ -989,3 +989,97 @@ html[data-color-mode='dark'] .zone { background: color-mix(in srgb, var(--ds-sur
 /* theories in the notebook: three lines until you open the evidence */
 .theory .theory-text { font-size: 14px; line-height: 20px; font-weight: 600; }
 .theory:not(.is-open) .theory-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ============================================================================================
+   Clean style: neutral surfaces, hairline borders, crisp type and one accent (Atlassian orange).
+   Built on Atlassian tokens, so it follows Jira's light and dark themes. `:root .app` keeps this
+   layer ahead of the earlier ones without !important.
+   ============================================================================================ */
+:root {
+  --cl-line: var(--ds-border, #0B120E24);
+  --cl-soft: var(--ds-surface-sunken, #F8F8F8);
+  --cl-surface: var(--ds-surface-raised, #FFFFFF);
+  --cl-ink: var(--ds-text, #292A2E);
+  --cl-sub: var(--ds-text-subtle, #505258);
+  --cl-faint: var(--ds-text-subtlest, #6B6E76);
+  --cl-acc: var(--ds-icon-accent-orange, #E06C00);
+  --cl-acc-text: var(--ds-text-accent-orange, #9E4C00);
+  --cl-bold: var(--ds-background-neutral-bold, #292A2E);
+  --cl-on-bold: var(--ds-text-inverse, #FFFFFF);
+  --cl-chip: var(--ds-background-neutral, #0515240F);
+  --cl-shadow: 0 1px 2px #091e420f, 0 10px 24px -14px #091e4230;
+}
+:root .app { background: var(--ds-surface, #fff); }
+:root .app .topbar { background: var(--ds-surface, #fff); border-bottom: 1px solid var(--cl-line); box-shadow: none; }
+:root .app .board-canvas { background: var(--cl-soft); }
+
+/* cards: white, hairline, a small coloured dot says the kind */
+:root .app .card { background: var(--cl-surface); border: 1px solid var(--cl-line); border-radius: 12px; box-shadow: var(--cl-shadow); }
+:root .app .card .card-top { background: var(--cl-surface); border-bottom: 1px solid var(--cl-line); }
+:root .app .card:hover .card-top, :root .app .card.is-focused .card-top, :root .app .card.is-selected .card-top { background: var(--cl-soft); }
+:root .app .card .kind-pill { color: var(--cl-faint); font-weight: 600; }
+:root .app .card .kind-pill .icon { display: none; }
+:root .app .card .kind-pill::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--kind); vertical-align: 1px; }
+:root .app .card-victim { border-color: var(--cl-bold); box-shadow: 0 0 0 1.5px var(--cl-bold), 0 16px 34px -16px #091e4240; }
+:root .app .card-victim .card-top { background: var(--cl-bold); border-bottom-color: var(--cl-bold); }
+:root .app .card-victim:hover .card-top { background: var(--cl-bold); }
+:root .app .card-victim .kind-pill { color: var(--cl-on-bold); }
+:root .app .card-victim .kind-pill::before { background: var(--cl-acc); }
+:root .app .hero-chip, :root .app .zone-count { background: var(--cl-chip); }
+:root .app .doc-tile { background: var(--cl-soft); border: 1px solid var(--cl-line); color: var(--cl-sub); }
+:root .app .found-by { background: var(--cl-surface); border: 1px solid var(--cl-line); color: var(--cl-acc); }
+
+/* zones: a quiet dashed outline instead of a tinted block */
+:root .app .zone { background: transparent; border: 1px dashed var(--cl-line); }
+:root .app .zone-dot { background: var(--ds-border-bold, #7D818A); opacity: .6; }
+:root .app .zone-head { color: var(--cl-faint); }
+
+/* the verdict: neutral band, thin accent edge, a bold primary action */
+:root .app .case-summary { background: var(--ds-surface, #fff); border-bottom: 1px solid var(--cl-line); box-shadow: none; }
+:root .app .case-summary::before { background: var(--cl-acc); width: 3px; }
+:root .app .case-summary .summary-eyebrow .icon { color: var(--cl-acc); }
+:root .app .ring-value { stroke: var(--cl-ink); }
+:root .app .btn-primary, :root .app .case-summary .btn-primary { background: var(--cl-bold); border-color: var(--cl-bold); color: var(--cl-on-bold); }
+:root .app .btn-primary:hover { background: var(--ds-background-neutral-bold-hovered, #3B3D42); }
+:root .app .btn-danger { background: var(--cl-surface); color: var(--cl-ink); border: 1px solid var(--cl-line); }
+:root .app .btn-danger:hover:not(:disabled) { background: var(--ds-background-danger-subtler, #FFD5D2); color: var(--ds-text-danger, #AE2E24); }
+
+/* the notebook: monochrome, hairlines, black confidence bars */
+:root .app .notebook { background: var(--ds-surface, #fff); border-left: 1px solid var(--cl-line); }
+:root .app .findings, :root .app .panel-section, :root .app .theory, :root .app .next-step { background: var(--cl-surface); border: 1px solid var(--cl-line); box-shadow: none; }
+:root .app .findings-head, :root .app .panel-section > summary { background: var(--cl-soft); border-bottom: 1px solid var(--cl-line); }
+:root .app .findings-actions { background: var(--cl-soft); border-top: 1px solid var(--cl-line); }
+:root .app .findings h3 .icon { color: var(--cl-acc); }
+:root .app .theory-rank { background: var(--cl-surface); border: 1px solid var(--cl-line); color: var(--cl-ink); }
+:root .app .agent-theories > li:first-child .theory-rank { background: var(--cl-bold); border-color: var(--cl-bold); color: var(--cl-on-bold); }
+:root .app .confidence-bar { background: var(--cl-chip); border: 1px solid var(--cl-line); }
+:root .app .confidence-bar span { background: var(--cl-ink); }
+:root .app .evidence-list q { border-left-color: var(--cl-acc); }
+:root .app .ev-chip { background: var(--cl-surface); border: 1px solid var(--cl-line); }
+:root .app .notebook-case { background: var(--cl-chip); color: var(--cl-sub); }
+
+/* issue panel */
+:root .app .teaser-folder { border: 1px solid var(--cl-line); box-shadow: 0 24px 48px -28px #091e423d; }
+:root .app .teaser-block:first-child { background: var(--cl-surface); border-bottom: 1px solid var(--cl-line); }
+:root .app .teaser-stats { background: var(--cl-soft); }
+:root .app .teaser-tab { background: var(--cl-chip); color: var(--cl-sub); }
+
+/* archive */
+:root .app .metrics, :root .app .case-card { border: 1px solid var(--cl-line); box-shadow: none; }
+:root .app .metric:first-child { background: var(--cl-surface); }
+:root .app .metric:first-child .metric-value { color: var(--cl-acc-text); }
+:root .app .case-card-tab { background: var(--cl-soft); border-bottom: 1px solid var(--cl-line); color: var(--cl-sub); }
+:root .app .case-card:hover .case-card-tab { background: var(--cl-chip); }
+
+/* replay caption and modal */
+:root .app .trail-caption { border: 1px solid var(--cl-line); box-shadow: 0 16px 34px -18px #091e4240; }
+:root .app .trail-caption::after { background: var(--cl-acc); }
+:root .app .modal-head { background: var(--cl-soft); border-bottom: 1px solid var(--cl-line); }
+:root .app .modal-foot { background: var(--cl-soft); }
+/* dark theme: keep the case header dark (the neutral-bold token turns light there), drop the old witness stripe */
+html[data-color-mode='dark'] .app .card-victim { border-color: var(--ds-border-bold, #7D818A); box-shadow: 0 0 0 1.5px var(--ds-border-bold, #7D818A), 0 16px 34px -16px #00000080; }
+html[data-color-mode='dark'] .app .card-victim .card-top,
+html[data-color-mode='dark'] .app .card-victim:hover .card-top { background: var(--ds-surface-overlay, #2B2C2F); border-bottom-color: var(--cl-line); }
+html[data-color-mode='dark'] .app .card-victim .kind-pill { color: var(--cl-ink); }
+:root .app .card-witness .card-top { box-shadow: none; }
+:root .app .card-witness .kind-pill { color: var(--cl-faint); }
