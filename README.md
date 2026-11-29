@@ -1,3 +1,5 @@
+<img src="docs/brand/argus-logo.svg" alt="" width="72" height="72" />
+
 # Argus
 
 **The teammate who investigates while you sleep.**
