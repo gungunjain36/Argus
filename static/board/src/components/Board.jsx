@@ -14,12 +14,6 @@ import { Icon, Lozenge, Spinner } from './ui.jsx';
 import { layoutCase, rotationFor, sizeOf, zoneFrames } from '../layout.js';
 import * as api from '../api.js';
 
-const LEGEND = [
-  ['suspect', 'Suspects', 'People involved in the issue. Argus never blames a person.'],
-  ['witness', 'Witnesses', 'Related issues: blockers, links, parent and subtasks'],
-  ['evidence', 'Evidence', 'Confluence pages, pull requests and other links'],
-  ['prior', 'Priors', 'Similar issues the team already solved'],
-];
 
 function toFlowNode({ node, x, y, order }, baseDelay = 0.15) {
   return {
@@ -495,7 +489,6 @@ function BoardInner({ caseData, onToast }) {
     return () => { document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('keydown', onKey); };
   }, [maxed, selectedId, closing]);
 
-  const counts = Object.fromEntries(LEGEND.map(([k]) => [k, allNodes.filter((n) => n.kind === k).length]));
   const pinned = caseData.theories.find((t) => t.id === pinnedId) || (inv && inv.theories.find((t) => t.id === pinnedId));
 
   return (
@@ -518,27 +511,22 @@ function BoardInner({ caseData, onToast }) {
         </AnimatePresence>
 
         <div className="board-canvas">
-        <div className="board-toolbar" aria-label="What's on the board">
-          {LEGEND.map(([k, label]) => (
-            <span key={k} className={`legend legend-${k}`} title={LEGEND.find((x) => x[0] === k)[2]}>
-              <i aria-hidden="true" />
-              <b>{counts[k]}</b> {label}
-            </span>
-          ))}
-          <button className="btn btn-subtle btn-compact" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }}>
-            <Icon name="refresh" size={14} /> Reset view
+        {/* the zones label and count the cards, so the toolbar only holds view controls */}
+        <div className="board-toolbar" aria-label="Board view">
+          {running && (
+            <Lozenge appearance="inprogress" bold className="live-badge">Argus is investigating</Lozenge>
+          )}
+          <button className="btn btn-subtle btn-compact btn-icon" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }} aria-label="Reset view" title="Reset view">
+            <Icon name="refresh" size={14} />
           </button>
           {maxed && (
             <button className={`btn btn-subtle btn-compact ${notesOpen ? 'is-on' : ''}`} onClick={() => setNotesOpen((o) => !o)} aria-pressed={notesOpen}>
               <Icon name="page" size={14} /> Notebook
             </button>
           )}
-          <button className="btn btn-subtle btn-compact" onClick={toggleMax} aria-pressed={maxed} title={maxed ? 'Exit full screen (Esc)' : 'Full screen'}>
-            <Icon name={maxed ? 'minimize' : 'maximize'} size={14} /> {maxed ? 'Exit full screen' : 'Full screen'}
+          <button className="btn btn-subtle btn-compact btn-icon" onClick={toggleMax} aria-pressed={maxed} aria-label={maxed ? 'Exit full screen' : 'Full screen'} title={maxed ? 'Exit full screen (Esc)' : 'Full screen'}>
+            <Icon name={maxed ? 'minimize' : 'maximize'} size={14} />
           </button>
-          {running && (
-            <Lozenge appearance="inprogress" bold className="live-badge">Argus is investigating</Lozenge>
-          )}
         </div>
 
         <ReactFlow

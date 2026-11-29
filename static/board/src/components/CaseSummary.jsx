@@ -1,8 +1,9 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Icon, Lozenge } from './ui.jsx';
 
 /** How sure Argus is, as a small ring with the number inside. */
-function ConfidenceRing({ value, size = 52 }) {
+function ConfidenceRing({ value, size = 44 }) {
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -25,6 +26,27 @@ function ConfidenceRing({ value, size = 52 }) {
   );
 }
 
+/** The verdict in at most two lines, with the rest one click away when the AI wrote a long one. */
+function VerdictText({ text }) {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+  }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className={`summary-text ${open ? 'is-open' : ''}`} title={long && !open ? text : undefined}>{text}</p>
+      {(long || open) && (
+        <button className="summary-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? 'Less' : 'More'}
+        </button>
+      )}
+    </>
+  );
+}
+
 /**
  * The answer first: the top theory and how sure Argus is, pinned to the top of the board.
  * With no investigation yet it shows the strongest rule hunch and offers to run Argus.
@@ -35,6 +57,7 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
   if (!top && !hunch) return null;
 
   const evidence = top ? top.evidence.map((e) => e.card) : hunch.focus;
+  const text = top ? top.text : hunch.text;
   return (
     <motion.section
       className={`case-summary ${top ? 'is-agent' : 'is-hunch'}`}
@@ -61,7 +84,7 @@ export default function CaseSummary({ inv, caseData, onShow, onConfirm, onRun, o
           {top && top.status === 'confirmed' && <Lozenge appearance="success" bold>Confirmed</Lozenge>}
           {closed && <Lozenge appearance="success">Case closed</Lozenge>}
         </div>
-        <p className="summary-text">{top ? top.text : hunch.text}</p>
+        <VerdictText text={text} />
       </div>
 
       <div className="summary-actions">

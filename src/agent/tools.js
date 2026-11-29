@@ -83,14 +83,14 @@ const TOOL_SPECS = [
     parameters: {
       type: 'object',
       properties: {
-        summary: { type: 'string', description: 'One or two plain sentences: what most likely happened.' },
+        summary: { type: 'string', description: 'One or two short plain sentences (at most 40 words): what most likely happened.' },
         theories: {
           type: 'array',
           description: 'At most 3, most likely first.',
           items: {
             type: 'object',
             properties: {
-              text: { type: 'string', description: 'The theory, in one sentence.' },
+              text: { type: 'string', description: 'The theory as a short headline: one sentence, at most 20 words. Details belong in the evidence quotes.' },
               confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
               evidence: {
                 type: 'array',
