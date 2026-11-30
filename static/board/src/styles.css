@@ -1086,3 +1086,21 @@ html[data-color-mode='dark'] .app .card-victim .kind-pill { color: var(--cl-ink)
 
 /* why the findings came from rules, with a retry when the model failed */
 .findings-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 8px; }
+
+/* Load a demo case */
+.demo-case {
+  display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; padding: 16px;
+  border: 1px solid var(--c-line); border-radius: 8px; background: var(--ds-background-discovery, #f8eefe);
+}
+.demo-case > .icon { margin-top: 2px; color: var(--ds-icon-discovery, #8270db); }
+.demo-case.is-ready { background: var(--ds-background-success, #efffd6); }
+.demo-case.is-ready > .icon { color: var(--ds-icon-success, #6a9a23); }
+.demo-body { flex: 1; min-width: 0; }
+.demo-title { font-weight: var(--w-semibold, 600); }
+.demo-body .subtle { margin: 4px 0 0; }
+.demo-space { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.demo-space .select { height: 32px; padding: 0 8px; border: 1px solid var(--c-line-strong); border-radius: 4px; background: var(--c-surface-raised, #fff); font: inherit; }
+.demo-progress { margin-top: 10px; max-width: 420px; }
+.demo-case .section-message { margin-top: 10px; }
+.demo-case > .btn { flex: none; }
+@media (max-width: 640px) { .demo-case { flex-wrap: wrap; } .demo-case > .btn { width: 100%; justify-content: center; } }

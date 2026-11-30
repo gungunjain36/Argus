@@ -65,6 +65,34 @@ resolver.define('closeCase', async (req) =>
 
 resolver.define('listArchive', async () => cases.listArchive(kvs));
 
+// ---- Load a demo case (Cold Case Archive page) ----
+// The project always comes from where the page is open, never from the request.
+const demo = require('./demo');
+const { userCall } = require('./seeding');
+const projectOf = (req) => {
+  const ext = (req.context && req.context.extension) || {};
+  return ext.project && ext.project.key;
+};
+
+resolver.define('demoInfo', async (req) => {
+  const client = api.asUser();
+  const project = projectOf(req);
+  const [existing, spaces] = await Promise.all([demo.findDemo(client, project), demo.listSpaces(client)]);
+  return { project, existing, spaces, plan: demo.describe({ space: spaces.length ? spaces[0].key : null }) };
+});
+
+resolver.define('demoStep', async (req) => {
+  const { index, state, space } = req.payload || {};
+  const project = projectOf(req);
+  const siteUrl = (state && state.siteUrl) || (await atl.getSiteUrl(api.asUser()));
+  const out = await demo.demoStep(userCall(api), { project, space: space || null, index, state, siteUrl });
+  out.state = { ...out.state, siteUrl };
+  // The story ends with the case reopened, which Argus on Watch picks up. If the project's workflow couldn't
+  // reopen it, start the investigation directly so the demo still shows Argus at work.
+  if (out.done && out.victim) out.investigating = await enqueue(out.victim, out.reopened ? 'reopened' : 'manual').catch(() => false);
+  return out;
+});
+
 resolver.define('readPullRequest', async (req) => {
   try {
     const { url, issueKey } = req.payload || {};
