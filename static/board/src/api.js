@@ -176,6 +176,7 @@ const MOCK_DEMO_STEPS = [
   'Filing “Upgrade gateway SDK to v5”',
   'Filing “Vendor security review for SDK v5”',
   'Filing “Checkout payments failing with gateway timeout after retry change”',
+  'Filing “Remove legacy retry wrapper from the refunds client”',
   'Filing “Update payment receipt email copy”',
   'Filing “Add Apple Pay to checkout”',
   'Tying the issues together',
@@ -195,7 +196,7 @@ export async function demoInfo() {
       project: 'PAY',
       existing: mockDemoLoaded ? { key: 'PAY-311', summary: mockCase.victim.title } : null,
       spaces: [{ key: 'PAY', name: 'Payments' }, { key: 'ENG', name: 'Engineering' }],
-      plan: { title: 'Checkout timeouts after a retry change', issues: 8, pages: 3, total: MOCK_DEMO_STEPS.length },
+      plan: { title: 'Checkout timeouts after a retry change', issues: 9, pages: 3, total: MOCK_DEMO_STEPS.length },
     };
   }
   const { invoke } = await bridge();
@@ -214,6 +215,30 @@ export async function demoStep(index, state, space) {
   }
   const { invoke } = await bridge();
   return invoke('demoStep', { index, state, space });
+}
+
+/** The close check for an issue: { verdict: 'clear' | 'caution', risks, checked }. */
+export async function closeCheck(issueKey) {
+  if (!inForge) {
+    await wait(700);
+    return {
+      issueKey,
+      verdict: 'caution',
+      risks: [
+        { kind: 'blocker', text: 'Still blocked by DEV-88: Upgrade gateway SDK to v5 (To Do).' },
+        { kind: 'reopened', text: 'This issue already came back once. Make sure this fix deals with the cause, not the symptom.' },
+        {
+          kind: 'warning',
+          text: 'Action: never remove the wrapper before SDK v5.',
+          source: { title: 'Postmortem: PAY-212 gateway timeouts', url: 'https://example.atlassian.net/wiki/spaces/PAY/pages/901' },
+          waitingOn: { key: 'DEV-88', title: 'Upgrade gateway SDK to v5', status: 'To Do' },
+        },
+      ],
+      checked: { pages: 3, issues: 2, archive: 4 },
+    };
+  }
+  const { invoke } = await bridge();
+  return invoke('closeCheck', { issueKey });
 }
 
 export async function listArchive() {

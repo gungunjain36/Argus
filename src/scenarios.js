@@ -74,6 +74,14 @@ const SCENARIOS = {
           'Marked done after a config tweak, but timeouts are back. Reopening.',
         ],
       },
+      // Still open: closing it would repeat the mistake the postmortem warns about. The close check catches it.
+      refunds: {
+        summary: 'Remove legacy retry wrapper from the refunds client',
+        type: 'Task',
+        labels: ['tech-debt'],
+        description: 'Same cleanup as the payments client: drop the old retry wrapper from the refunds client too.',
+        comments: ['Small change. Ready to close once merged.'],
+      },
       noise1: { summary: 'Update payment receipt email copy', type: 'Task', labels: ['copy'], description: 'New legal footer.', done: true },
       noise2: { summary: 'Add Apple Pay to checkout', type: 'Story', labels: ['checkout'], description: 'Customers keep asking for it.' },
     },

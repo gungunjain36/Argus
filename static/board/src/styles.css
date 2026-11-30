@@ -1104,3 +1104,19 @@ html[data-color-mode='dark'] .app .card-victim .kind-pill { color: var(--cl-ink)
 .demo-case .section-message { margin-top: 10px; }
 .demo-case > .btn { flex: none; }
 @media (max-width: 640px) { .demo-case { flex-wrap: wrap; } .demo-case > .btn { width: 100%; justify-content: center; } }
+
+/* the close check in the issue panel */
+.close-check { margin: 12px 0; padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 18px; }
+.close-check.is-loading { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.close-check.is-clear { background: var(--ds-background-success, #efffd6); }
+.close-check.is-caution { background: var(--ds-background-warning, #fff5db); }
+.close-check-head { display: flex; align-items: center; gap: 6px; font-weight: var(--w-semibold, 600); }
+.close-check.is-clear .close-check-head .icon { color: var(--ds-icon-success, #6a9a23); }
+.close-check.is-caution .close-check-head .icon { color: var(--ds-icon-warning, #e06c00); }
+.close-check .subtlest { margin: 6px 0 0; }
+.close-risks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.risk { display: flex; gap: 8px; align-items: flex-start; }
+.risk > .icon { flex: none; margin-top: 2px; color: var(--c-text-subtle, #505258); }
+.risk q { font-style: italic; }
+.risk-source, .risk-waiting { margin-top: 2px; font-size: 12px; color: var(--c-text-subtle, #505258); }
+.risk-waiting b { color: var(--c-text, #172b4d); }

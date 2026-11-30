@@ -11,7 +11,8 @@ const inv = require('./investigations');
 const atl = require('./atlassian');
 const { createForgeLlm } = require('./agent/llm');
 const prs = require('./pullrequests');
-const { redactFor } = require('./visibility');
+const { redactFor, visibleTo } = require('./visibility');
+const { closeCheck } = require('./closecheck');
 const { makeEvalHandler, runSeedJob } = require('./evaluation');
 
 /** An investigation as this viewer may see it: issues and pages they can't open are redacted. */
@@ -64,6 +65,18 @@ resolver.define('closeCase', async (req) =>
 );
 
 resolver.define('listArchive', async () => cases.listArchive(kvs));
+
+// ---- Close check (issue panel) ----
+// Runs as the viewer. Archive verdicts are stored by the app, so only those about issues this viewer can open are used.
+resolver.define('closeCheck', async (req) => {
+  const client = api.asUser();
+  const listArchive = async () => {
+    const all = await cases.listArchive(kvs);
+    const { issues } = await visibleTo(client, { issueKeys: all.map((r) => r.key) });
+    return all.filter((r) => issues.has(r.key));
+  };
+  return closeCheck(client, issueKeyFrom(req), { store: kvs, listArchive });
+});
 
 // ---- Load a demo case (Cold Case Archive page) ----
 // The project always comes from where the page is open, never from the request.
