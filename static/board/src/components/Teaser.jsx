@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import * as api from '../api.js';
 import { ago } from './Findings.jsx';
 import { Icon } from './ui.jsx';
+import CloseCheck from './CloseCheck.jsx';
 
 const WHY = { reopened: 'overnight, after the reopen', stalled: 'while it sat quiet', manual: 'on request' };
 
@@ -47,6 +48,8 @@ export default function Teaser({ caseData, onOpen }) {
             <p className="teaser-text typed">{lead ? lead.clue : 'No obvious clues. Open the board and pull a thread.'}</p>
           </div>
         )}
+
+        {!closed && <CloseCheck issueKey={caseData.caseNumber} done={caseData.victim.statusCategory === 'done'} />}
 
         <dl className="teaser-stats">
           <div><dt>Suspects</dt><dd>{s.suspects}</dd></div>

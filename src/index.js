@@ -11,7 +11,8 @@ const inv = require('./investigations');
 const atl = require('./atlassian');
 const { createForgeLlm } = require('./agent/llm');
 const prs = require('./pullrequests');
-const { redactFor } = require('./visibility');
+const { redactFor, visibleTo } = require('./visibility');
+const { closeCheck } = require('./closecheck');
 const { makeEvalHandler, runSeedJob } = require('./evaluation');
 
 /** An investigation as this viewer may see it: issues and pages they can't open are redacted. */
@@ -64,6 +65,46 @@ resolver.define('closeCase', async (req) =>
 );
 
 resolver.define('listArchive', async () => cases.listArchive(kvs));
+
+// ---- Close check (issue panel) ----
+// Runs as the viewer. Archive verdicts are stored by the app, so only those about issues this viewer can open are used.
+resolver.define('closeCheck', async (req) => {
+  const client = api.asUser();
+  const listArchive = async () => {
+    const all = await cases.listArchive(kvs);
+    const { issues } = await visibleTo(client, { issueKeys: all.map((r) => r.key) });
+    return all.filter((r) => issues.has(r.key));
+  };
+  return closeCheck(client, issueKeyFrom(req), { store: kvs, listArchive });
+});
+
+// ---- Load a demo case (Cold Case Archive page) ----
+// The project always comes from where the page is open, never from the request.
+const demo = require('./demo');
+const { userCall } = require('./seeding');
+const projectOf = (req) => {
+  const ext = (req.context && req.context.extension) || {};
+  return ext.project && ext.project.key;
+};
+
+resolver.define('demoInfo', async (req) => {
+  const client = api.asUser();
+  const project = projectOf(req);
+  const [existing, spaces] = await Promise.all([demo.findDemo(client, project), demo.listSpaces(client)]);
+  return { project, existing, spaces, plan: demo.describe({ space: spaces.length ? spaces[0].key : null }) };
+});
+
+resolver.define('demoStep', async (req) => {
+  const { index, state, space } = req.payload || {};
+  const project = projectOf(req);
+  const siteUrl = (state && state.siteUrl) || (await atl.getSiteUrl(api.asUser()));
+  const out = await demo.demoStep(userCall(api), { project, space: space || null, index, state, siteUrl });
+  out.state = { ...out.state, siteUrl };
+  // The story ends with the case reopened, which Argus on Watch picks up. If the project's workflow couldn't
+  // reopen it, start the investigation directly so the demo still shows Argus at work.
+  if (out.done && out.victim) out.investigating = await enqueue(out.victim, out.reopened ? 'reopened' : 'manual').catch(() => false);
+  return out;
+});
 
 resolver.define('readPullRequest', async (req) => {
   try {

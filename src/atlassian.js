@@ -69,6 +69,39 @@ async function findPriors(client, { projectKey, issueKey, keywords, max = 6 }) {
   }
 }
 
+/**
+ * Work finished in the project in the last `days` days, newest first: the changes that could have caused a
+ * problem without anyone linking them to it.
+ */
+async function findRecentChanges(client, { projectKey, issueKey, days = 21, max = 10, keywords = [] }) {
+  const base =
+    `project = ${jqlString(projectKey)} AND key != ${jqlString(issueKey)} AND statusCategory = Done ` +
+    `AND resolved >= -${Math.max(1, Math.min(90, Math.round(days)))}d`;
+  const search = async (jql, n) => {
+    try {
+      const res = await client.requestJira(route`/rest/api/3/search/jql`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ jql, maxResults: n, fields: ['summary', 'status', 'resolutiondate', 'description', 'issuetype', 'comment'] }),
+      });
+      return (await json(res, 'recent changes')).issues || [];
+    } catch (e) {
+      return [];
+    }
+  };
+  // Changes that mention the case's own words come first (Jira's text search covers comments), so the relevant
+  // change still shows in a busy project; then the newest changes, which catch the unlinked, unexpected ones.
+  const words = keywords.filter(Boolean).slice(0, 5);
+  const [related, recent] = await Promise.all([
+    words.length ? search(`${base} AND (${words.map((k) => `text ~ ${jqlString(k)}`).join(' OR ')}) ORDER BY resolved DESC`, 5) : [],
+    search(`${base} ORDER BY resolved DESC`, max),
+  ]);
+  const seen = new Set();
+  return [...related.map((i) => ({ ...i, related: true })), ...recent]
+    .filter((i) => !seen.has(i.key) && seen.add(i.key))
+    .slice(0, max + 5);
+}
+
 /** Confluence pages mentioning the keywords. Returns [] if Confluence is absent or not permitted. */
 async function findPages(client, { keywords, siteUrl, max = 5 }) {
   if (!keywords.length || !client.requestConfluence) return [];
@@ -184,6 +217,7 @@ async function createFollowUp(client, { projectKey, issueTypeId, summary, descri
 }
 
 module.exports = {
+  findRecentChanges,
   getSiteUrl, getIssue, getRemoteLinks, findPriors, findPages, addComment, pickIssueType, createFollowUp, jqlString,
   getPageText, findStalled,
 };

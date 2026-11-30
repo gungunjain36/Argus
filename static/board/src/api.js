@@ -166,6 +166,81 @@ export async function readPullRequest(url, issueKey) {
   return invoke('readPullRequest', { url, issueKey });
 }
 
+// ---- Load a demo case ----
+// The preview fakes the steps, so the flow can be designed and demoed without a Jira site.
+const MOCK_DEMO_STEPS = [
+  'Checking the project',
+  'Filing “Gateway timeout spikes during checkout”',
+  'Filing “Payments retry storm after deploy”',
+  'Filing “Remove legacy retry wrapper”',
+  'Filing “Upgrade gateway SDK to v5”',
+  'Filing “Vendor security review for SDK v5”',
+  'Filing “Checkout payments failing with gateway timeout after retry change”',
+  'Filing “Remove legacy retry wrapper from the refunds client”',
+  'Filing “Update payment receipt email copy”',
+  'Filing “Add Apple Pay to checkout”',
+  'Tying the issues together',
+  'Writing a Confluence page',
+  'Writing a Confluence page',
+  'Writing a Confluence page',
+  'Closing the solved cases',
+  'Reopening the case',
+];
+let mockDemoLoaded = false;
+
+/** Whether the demo is already in this project, which Confluence spaces could hold its pages, and the plan. */
+export async function demoInfo() {
+  if (!inForge) {
+    await wait(300);
+    return {
+      project: 'PAY',
+      existing: mockDemoLoaded ? { key: 'PAY-311', summary: mockCase.victim.title } : null,
+      spaces: [{ key: 'PAY', name: 'Payments' }, { key: 'ENG', name: 'Engineering' }],
+      plan: { title: 'Checkout timeouts after a retry change', issues: 9, pages: 3, total: MOCK_DEMO_STEPS.length },
+    };
+  }
+  const { invoke } = await bridge();
+  return invoke('demoInfo');
+}
+
+/** Runs one step of loading the demo. Returns { state, next, total, label, done, victim, investigating }. */
+export async function demoStep(index, state, space) {
+  if (!inForge) {
+    await wait(260);
+    const total = space ? MOCK_DEMO_STEPS.length : MOCK_DEMO_STEPS.length - 3;
+    const done = index === total - 1;
+    if (done) mockDemoLoaded = true;
+    const labels = space ? MOCK_DEMO_STEPS : MOCK_DEMO_STEPS.filter((l) => !l.startsWith('Writing'));
+    return { state: {}, next: done ? null : index + 1, total, label: done ? 'Done' : labels[index + 1], done, victim: done ? 'PAY-311' : null, investigating: done };
+  }
+  const { invoke } = await bridge();
+  return invoke('demoStep', { index, state, space });
+}
+
+/** The close check for an issue: { verdict: 'clear' | 'caution', risks, checked }. */
+export async function closeCheck(issueKey) {
+  if (!inForge) {
+    await wait(700);
+    return {
+      issueKey,
+      verdict: 'caution',
+      risks: [
+        { kind: 'blocker', text: 'Still blocked by DEV-88: Upgrade gateway SDK to v5 (To Do).' },
+        { kind: 'reopened', text: 'This issue already came back once. Make sure this fix deals with the cause, not the symptom.' },
+        {
+          kind: 'warning',
+          text: 'Action: never remove the wrapper before SDK v5.',
+          source: { title: 'Postmortem: PAY-212 gateway timeouts', url: 'https://example.atlassian.net/wiki/spaces/PAY/pages/901' },
+          waitingOn: { key: 'DEV-88', title: 'Upgrade gateway SDK to v5', status: 'To Do' },
+        },
+      ],
+      checked: { pages: 3, issues: 2, archive: 4 },
+    };
+  }
+  const { invoke } = await bridge();
+  return invoke('closeCheck', { issueKey });
+}
+
 export async function listArchive() {
   if (!inForge) return (await wait(300), structuredClone(mockArchive));
   const { invoke } = await bridge();

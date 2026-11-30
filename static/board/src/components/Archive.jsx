@@ -3,6 +3,113 @@ import { motion } from 'framer-motion';
 import * as api from '../api.js';
 import { Icon, Lozenge, Spinner } from './ui.jsx';
 
+/**
+ * "Load a demo case": for someone trying Argus on a fresh site. Seeds a realistic incident into this project, as
+ * them, step by step with progress, then opens it while Argus investigates it live.
+ */
+function DemoCase() {
+  const [info, setInfo] = useState(null);
+  const [space, setSpace] = useState('');
+  const [run, setRun] = useState(null); // { step, total, label } while loading
+  const [done, setDone] = useState(null); // { victim, investigating }
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api.demoInfo().then(
+      (i) => {
+        setInfo(i);
+        setSpace(i.spaces[0] ? i.spaces[0].key : '');
+      },
+      () => setInfo({ unavailable: true })
+    );
+  }, []);
+
+  if (!info || info.unavailable) return null;
+  const existing = done ? { key: done.victim } : info.existing;
+
+  const load = async () => {
+    setError(null);
+    let index = 0;
+    let state = {};
+    setRun({ step: 0, total: info.plan.total, label: 'Checking the project' });
+    try {
+      for (;;) {
+        const r = await api.demoStep(index, state, space || null);
+        state = r.state;
+        if (r.done) {
+          setRun(null);
+          setDone({ victim: r.victim, investigating: r.investigating });
+          return;
+        }
+        index = r.next;
+        setRun({ step: index, total: r.total, label: r.label });
+      }
+    } catch (e) {
+      setRun(null);
+      setError(e.message || String(e));
+    }
+  };
+
+  if (existing) {
+    return (
+      <section className="demo-case is-ready" aria-label="Demo case">
+        <Icon name="success" />
+        <div className="demo-body">
+          <div className="demo-title">
+            {done ? 'The demo case is ready.' : 'The demo case is loaded in this project.'}{' '}
+            {done && done.investigating && 'Argus is investigating it now.'}
+          </div>
+          <p className="subtle">
+            {existing.key}{existing.summary ? `: ${existing.summary}` : ''}. Open it to {done && done.investigating ? 'watch Argus work' : 'see the board'}.
+          </p>
+        </div>
+        <button className="btn btn-primary" onClick={() => api.openBoardModal(existing.key)}>
+          <Icon name="sparkle" size={14} /> Open the case
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="demo-case" aria-label="Demo case">
+      <Icon name="sparkle" />
+      <div className="demo-body">
+        <div className="demo-title">New to Argus? Load a demo case.</div>
+        <p className="subtle">
+          Adds a short, realistic payments incident to {info.project}: {info.plan.issues} issues
+          {space ? ` and ${info.plan.pages} Confluence pages` : ''}, created as you. Then Argus investigates it while you watch.
+        </p>
+        {info.spaces.length > 0 && !run && (
+          <label className="demo-space">
+            <span>Confluence pages go in</span>
+            <select className="select" value={space} onChange={(e) => setSpace(e.target.value)}>
+              {info.spaces.map((s) => (
+                <option key={s.key} value={s.key}>{s.name} ({s.key})</option>
+              ))}
+              <option value="">No pages, just issues</option>
+            </select>
+          </label>
+        )}
+        {run && (
+          <div className="demo-progress" role="status" aria-live="polite">
+            <div className="trail-progress" aria-hidden="true"><span style={{ width: `${(run.step / run.total) * 100}%` }} /></div>
+            <span className="subtle">{run.label}… ({run.step + 1} of {run.total})</span>
+          </div>
+        )}
+        {error && (
+          <div className="section-message tone-danger" role="alert">
+            <Icon name="warning" />
+            <span>Couldn't load the demo: {error}</span>
+          </div>
+        )}
+      </div>
+      <button className="btn btn-primary" onClick={load} disabled={!!run}>
+        {run ? <><Spinner size={14} /> Loading…</> : <><Icon name="play" size={14} /> Load the demo case</>}
+      </button>
+    </section>
+  );
+}
+
 /** The Cold Case Archive (Jira project page): every closed case in the project, plus a way to open one. */
 export default function Archive() {
   const [cases, setCases] = useState(null);
@@ -52,6 +159,8 @@ export default function Archive() {
           {keyError && <small id="case-key-error" className="field-error">{keyError}</small>}
         </form>
       </header>
+
+      <DemoCase />
 
       {scored.length > 0 && (
         <div className="metrics">
