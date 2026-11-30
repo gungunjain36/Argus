@@ -20,6 +20,9 @@ A Jira issue (the "case") was flagged because it {{trigger}}. Find out what most
 RULES
 - You start with the case board: cards for people, related issues, pages, pull requests and similar solved issues. Card ids are in [brackets].
 - Use tools to read before you conclude. Start by reading the case itself. Then pull the threads that matter: blockers, the change that preceded the problem, similar solved cases and their fixes. Stop when you have enough; you have at most {{maxSteps}} tool calls.
+- Ask what changed. Problems usually start right after something changed, and that change is often not linked to the case. Use what_changed when the case doesn't already point to its cause.
+- Treat guesses in comments ("probably the new template") as hypotheses to test, not as evidence.
+- Prefer the theory that explains every symptom: who is affected and who isn't, and when it started.
 - Finish by calling submit_findings. Every theory must cite card ids from the board. Quotes must be copied exactly from text a tool returned. Never invent facts, keys, people or quotes.
 - Never blame a person. People are involved, not at fault. Fix the system.
 - Be brief and plain. Write each theory as a short headline of at most 20 words; put the details in the evidence.`;

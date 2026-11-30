@@ -4,7 +4,7 @@
 // the model cites really exists.
 
 const atl = require('../atlassian');
-const { adfToText, priorNode, extractKeywords } = require('../evidence');
+const { adfToText, priorNode, extractKeywords, issueUrl } = require('../evidence');
 const { followLead } = require('../cases');
 const { parsePrUrl, prText } = require('../pullrequests');
 
@@ -64,6 +64,16 @@ const TOOL_SPECS = [
       type: 'object',
       properties: { keywords: { type: 'array', items: { type: 'string' }, description: '1 to 5 distinctive words' } },
       required: ['keywords'],
+    },
+  },
+  {
+    name: 'what_changed',
+    description:
+      'List work finished in this project recently (newest first), linked to the case or not. Use it to find the change that landed just before the problem started: unlinked changes that line up in time are strong leads.',
+    parameters: {
+      type: 'object',
+      properties: { days: { type: 'number', description: 'How far back to look, in days (default 21, at most 90).' } },
+      required: [],
     },
   },
   {
@@ -215,6 +225,12 @@ function issueText(issue) {
   return lines.join('\n');
 }
 
+function lastComment(fields) {
+  const list = (fields.comment && fields.comment.comments) || [];
+  const last = list[list.length - 1];
+  return last ? adfToText(last.body).replace(/\s+/g, ' ').trim() : '';
+}
+
 const HANDLERS = {
   async read_issue(ws, { issue_key }) {
     const card = ws.cardForKey(issue_key);
@@ -288,6 +304,51 @@ const HANDLERS = {
       : `No solved issues match ${words.join(', ')}.`;
     ws.remember('victim', text);
     return { text, cards: fresh.map((n) => n.id), note: `Searched history for ${words.join(', ')}` };
+  },
+
+  async what_changed(ws, { days } = {}) {
+    const victim = ws.board.victim;
+    const projectKey = victim.key.split('-')[0];
+    const window = Number(days) > 0 ? Number(days) : 21;
+    const found = await atl.findRecentChanges(ws.deps.client, { projectKey, issueKey: victim.key, days: window });
+    if (!found.length) {
+      ws.remember('victim', `No work was finished in ${projectKey} in the last ${window} days.`);
+      return { text: `No work was finished in ${projectKey} in the last ${window} days.`, cards: [], note: 'Checked what changed recently' };
+    }
+    const nodes = found.map((i) => {
+      const f = i.fields || {};
+      const when = f.resolutiondate ? f.resolutiondate.slice(0, 10) : null;
+      return {
+        id: `change-${i.key}`,
+        kind: 'witness',
+        key: i.key,
+        title: f.summary || i.key,
+        subtitle: ['changed recently', when && `done ${when}`].filter(Boolean).join(' · '),
+        relation: 'changed recently',
+        status: f.status && f.status.name,
+        statusCategory: 'done',
+        issueType: (f.issuetype && f.issuetype.name) || null,
+        issueTypeIcon: (f.issuetype && f.issuetype.iconUrl) || null,
+        done: true,
+        url: issueUrl(ws.board.siteUrl, i.key),
+        _what: adfToText(f.description).replace(/\s+/g, ' ').trim().slice(0, 160),
+        // What was actually done usually lives in the last comment ("paused the indexer with a flag").
+        _did: lastComment(f).slice(0, 200),
+        _when: when,
+      };
+    });
+    // Cards already on the board under another id keep their place; only new ones are pinned.
+    const fresh = ws.addNodes(
+      nodes.map(({ _what, _when, _did, ...n }) => n),
+      nodes.map((n) => ({ id: `e-${n.id}`, source: 'victim', target: n.id, relation: 'changed recently' }))
+    );
+    const cardOf = (n) => (fresh.find((x) => x.id === n.id) || ws.cardForKey(n.key) || n).id;
+    const text = [
+      `Work finished in ${projectKey} in the last ${window} days, newest first:`,
+      ...nodes.map((n) => `- [${cardOf(n)}] ${n.key} ${n.title}${n._when ? ` | done ${n._when}` : ''}${n._what ? ` | ${n._what}` : ''}${n._did ? ` | last comment: ${n._did}` : ''}`),
+    ].join('\n');
+    ws.remember('victim', text);
+    return { text, cards: nodes.map(cardOf), note: `Checked what changed in the last ${window} days` };
   },
 
   async search_archive(ws, { keywords } = {}) {

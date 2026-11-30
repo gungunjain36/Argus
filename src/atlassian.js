@@ -69,6 +69,26 @@ async function findPriors(client, { projectKey, issueKey, keywords, max = 6 }) {
   }
 }
 
+/**
+ * Work finished in the project in the last `days` days, newest first: the changes that could have caused a
+ * problem without anyone linking them to it.
+ */
+async function findRecentChanges(client, { projectKey, issueKey, days = 21, max = 10 }) {
+  const jql =
+    `project = ${jqlString(projectKey)} AND key != ${jqlString(issueKey)} AND statusCategory = Done ` +
+    `AND resolved >= -${Math.max(1, Math.min(90, Math.round(days)))}d ORDER BY resolved DESC`;
+  try {
+    const res = await client.requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ jql, maxResults: max, fields: ['summary', 'status', 'resolutiondate', 'description', 'issuetype', 'comment'] }),
+    });
+    return (await json(res, 'recent changes')).issues || [];
+  } catch (e) {
+    return [];
+  }
+}
+
 /** Confluence pages mentioning the keywords. Returns [] if Confluence is absent or not permitted. */
 async function findPages(client, { keywords, siteUrl, max = 5 }) {
   if (!keywords.length || !client.requestConfluence) return [];
@@ -184,6 +204,7 @@ async function createFollowUp(client, { projectKey, issueTypeId, summary, descri
 }
 
 module.exports = {
+  findRecentChanges,
   getSiteUrl, getIssue, getRemoteLinks, findPriors, findPages, addComment, pickIssueType, createFollowUp, jqlString,
   getPageText, findStalled,
 };
