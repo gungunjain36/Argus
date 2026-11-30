@@ -62,5 +62,5 @@ Jira Cloud (required). Confluence Cloud (optional, lets Argus read pages). Rovo 
 - Documentation: the README on GitHub, or a docs page
 - Privacy policy: `docs/marketplace/privacy-policy.md`, hosted at a public URL
 - Terms of use: `docs/marketplace/terms-of-use.md`, hosted at a public URL
-- Support: [support email or URL]
-- Vendor: [your name or company]
+- Support: gungunjainxia@gmail.com
+- Vendor: Gungun Jain
