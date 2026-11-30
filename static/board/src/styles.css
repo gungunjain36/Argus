@@ -1083,3 +1083,6 @@ html[data-color-mode='dark'] .app .card-victim:hover .card-top { background: var
 html[data-color-mode='dark'] .app .card-victim .kind-pill { color: var(--cl-ink); }
 :root .app .card-witness .card-top { box-shadow: none; }
 :root .app .card-witness .kind-pill { color: var(--cl-faint); }
+
+/* why the findings came from rules, with a retry when the model failed */
+.findings-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 8px; }

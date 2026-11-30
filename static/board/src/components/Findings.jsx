@@ -3,7 +3,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icon, Lozenge, Spinner } from './ui.jsx';
 
 const TRIGGER = { reopened: 'After a reopen', stalled: 'Gone quiet', manual: 'On request' };
-const MODE = { agent: null, 'agent+rules': 'Partly from rules', rules: 'Rules only: no AI model on this site' };
+// Why the findings came (partly) from rules. Older investigations have no `fallback`: they were rules-only
+// only when there was no model at all.
+const FALLBACK = {
+  'no-model': 'No AI model on this site',
+  'model-error': "The AI model didn't finish this time",
+  checks: "The AI's theories didn't pass the evidence check",
+};
+
+/** The badge under "Argus investigated": null when the agent's own findings are shown. */
+export function modeLabel(inv) {
+  if (!inv || inv.mode === 'agent') return null;
+  const why = FALLBACK[inv.fallback || (inv.mode === 'rules' ? 'no-model' : '')];
+  if (inv.mode === 'agent+rules') return why ? `Partly from rules: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : 'Partly from rules';
+  return `Rules only: ${why ? why.charAt(0).toLowerCase() + why.slice(1) : 'no AI model on this site'}`;
+}
 
 export function ago(iso) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
@@ -161,7 +175,14 @@ export default function Findings({ inv, running, onRun, onFocus, focusId, onMark
           {TRIGGER[inv.trigger] || inv.trigger} · {ago(inv.finishedAt)} · {readSteps} steps
         </span>
       </div>
-      {MODE[inv.mode] && <Lozenge appearance="moved">{MODE[inv.mode]}</Lozenge>}
+      {modeLabel(inv) && (
+        <div className="findings-mode">
+          <Lozenge appearance="moved">{modeLabel(inv)}</Lozenge>
+          {inv.fallback === 'model-error' && !closed && !running && (
+            <button className="btn btn-subtle btn-compact" onClick={onRun}>Try Argus again</button>
+          )}
+        </div>
+      )}
       {running && <LiveRun running={running} />}
       <p className="findings-summary">{inv.summary}</p>
       {inv.redacted > 0 && (

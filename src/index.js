@@ -19,9 +19,16 @@ async function forViewer(found, issueKey) {
   const victimKey = cases.normalizeKey(issueKey);
   const client = api.asUser();
   return {
-    investigation: await redactFor(client, found.investigation, { victimKey }),
+    investigation: withoutRawError(await redactFor(client, found.investigation, { victimKey })),
     running: await redactFor(client, found.running, { victimKey }),
   };
+}
+
+/** The raw error can quote text from issues or pages (failed evidence checks do), so viewers get only the reason. */
+function withoutRawError(investigation) {
+  if (!investigation || !investigation.error) return investigation;
+  const { error, ...rest } = investigation;
+  return { ...rest, fallback: rest.fallback || require('./agent/harness').fallbackReason(rest.mode, error, true) };
 }
 
 /** Reads a linked pull request over the code host's REST API (see src/pullrequests.js). */

@@ -217,6 +217,7 @@ function BoardInner({ caseData, onToast }) {
       return;
     }
     const top = inv.theories[0];
+    setSummaryHidden(false); // a new verdict is worth showing, even if the old one was dismissed
     setJustFinished({ text: top ? top.text : inv.summary, count: inv.theories.length });
     if (top) {
       const ids = top.evidence.map((e) => e.card);
@@ -490,6 +491,8 @@ function BoardInner({ caseData, onToast }) {
   }, [maxed, selectedId, closing]);
 
   const pinned = caseData.theories.find((t) => t.id === pinnedId) || (inv && inv.theories.find((t) => t.id === pinnedId));
+  // Whether the verdict bar has anything to show (it mirrors CaseSummary's own check).
+  const hasVerdict = !!((inv && inv.theories.some((t) => t.status !== 'ruled-out')) || caseData.theories[0]);
 
   return (
     <div className={`case-layout ${maxed ? 'is-max' : ''} ${notesOpen ? 'notes-open' : ''}`}>
@@ -515,6 +518,11 @@ function BoardInner({ caseData, onToast }) {
         <div className="board-toolbar" aria-label="Board view">
           {running && (
             <Lozenge appearance="inprogress" bold className="live-badge">Argus is investigating</Lozenge>
+          )}
+          {summaryHidden && !running && hasVerdict && (
+            <button className="btn btn-subtle btn-compact" onClick={() => setSummaryHidden(false)} title="Show Argus's verdict again">
+              <Icon name="sparkle" size={14} /> {inv && inv.theories.length ? 'Verdict' : 'Top hunch'}
+            </button>
           )}
           <button className="btn btn-subtle btn-compact btn-icon" onClick={() => { setFocus(null); flow.fitView({ padding: 0.12, duration: 500 }); }} aria-label="Reset view" title="Reset view">
             <Icon name="refresh" size={14} />

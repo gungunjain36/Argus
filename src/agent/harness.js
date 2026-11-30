@@ -119,6 +119,20 @@ function ruleFindings(board) {
 }
 
 /**
+ * Why an investigation used the rule-based theories, so the board can say so honestly:
+ *   'no-model'     no AI model is available to this app on this site
+ *   'model-error'  the model was there but failed or stopped (an outage, a timeout, ran out of turns)
+ *   'checks'       the model answered, but none of its theories passed the evidence checks
+ * null when the agent's own findings were used.
+ */
+function fallbackReason(mode, error, hadLlm) {
+  if (mode === 'agent') return null;
+  if (!hadLlm || /No Forge LLM model/i.test(error || '')) return 'no-model';
+  if (/evidence check/i.test(error || '')) return 'checks';
+  return 'model-error';
+}
+
+/**
  * Runs one investigation.
  * @param {object} opts
  *   board      - a case from cases.openCase (nodes, edges, notes, theories, victim, keywords)
@@ -171,6 +185,7 @@ async function investigate({ board, llm, deps, trigger = 'manual', maxSteps = 8,
       issueKey: board.victim.key,
       trigger,
       mode,
+      fallback: fallbackReason(mode, error, !!llm),
       startedAt,
       finishedAt: now(),
       steps,
@@ -329,4 +344,4 @@ function investigationBrief(inv, board) {
   return lines.join('\n');
 }
 
-module.exports = { investigate, checkFindings, ruleFindings, investigationBrief, SYSTEM_PROMPT };
+module.exports = { investigate, checkFindings, ruleFindings, investigationBrief, fallbackReason, SYSTEM_PROMPT };
