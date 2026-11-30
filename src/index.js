@@ -67,15 +67,17 @@ resolver.define('closeCase', async (req) =>
 resolver.define('listArchive', async () => cases.listArchive(kvs));
 
 // ---- Close check (issue panel) ----
-// Runs as the viewer. Archive verdicts are stored by the app, so only those about issues this viewer can open are used.
+// Archive verdicts are stored by the app, so viewers only get those about issues they can open.
+async function archiveFor(client) {
+  const all = await cases.listArchive(kvs);
+  if (!all.length) return all;
+  const { issues } = await visibleTo(client, { issueKeys: all.map((r) => r.key) });
+  return all.filter((r) => issues.has(r.key));
+}
+
 resolver.define('closeCheck', async (req) => {
   const client = api.asUser();
-  const listArchive = async () => {
-    const all = await cases.listArchive(kvs);
-    const { issues } = await visibleTo(client, { issueKeys: all.map((r) => r.key) });
-    return all.filter((r) => issues.has(r.key));
-  };
-  return closeCheck(client, issueKeyFrom(req), { store: kvs, listArchive });
+  return closeCheck(client, issueKeyFrom(req), { store: kvs, listArchive: () => archiveFor(client) });
 });
 
 // ---- Load a demo case (Cold Case Archive page) ----
@@ -241,11 +243,35 @@ exports.markTheoryAction = async (payload) => {
   }
 };
 
+/** Rovo action and MCP tool: what argues against closing this issue right now. */
+exports.checkBeforeClose = async (payload) => {
+  try {
+    const client = api.asUser();
+    const check = await closeCheck(client, payload.issueKey, { store: kvs, listArchive: () => archiveFor(client) });
+    const c = check.checked;
+    const scope = `Checked ${c.pages} pages, ${c.issues} similar solved issues and ${c.archive} closed cases.`;
+    if (check.verdict === 'clear') return `CLOSE CHECK for ${check.issueKey}: nothing the team already knows argues against closing it. ${scope}`;
+    return [
+      `CLOSE CHECK for ${check.issueKey}: ${check.risks.length} thing(s) to check before closing.`,
+      ...check.risks.map((r, i) => {
+        if (r.kind !== 'warning') return `${i + 1}. ${r.text}`;
+        const from = r.source ? ` (from ${r.source.title}${r.source.url ? `, ${r.source.url}` : ''})` : '';
+        const waiting = r.waitingOn ? ` And ${r.waitingOn.key} "${r.waitingOn.title}" is still ${r.waitingOn.status || 'open'}.` : '';
+        return `${i + 1}. Warning: "${r.text}"${from}.${waiting}`;
+      }),
+      scope,
+    ].join('\n');
+  } catch (e) {
+    return actionError(e);
+  }
+};
+
 exports.findPriors = async (payload) => {
   try {
-    const c = await cases.openCase(api.asUser(), payload.issueKey);
+    const client = api.asUser();
+    const c = await cases.openCase(client, payload.issueKey);
     const priors = c.nodes.filter((n) => n.kind === 'prior');
-    const archive = await cases.listArchive(kvs);
+    const archive = await archiveFor(client);
     const related = archive.filter(
       (r) =>
         r.key !== c.caseNumber &&
