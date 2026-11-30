@@ -72,7 +72,10 @@ const TOOL_SPECS = [
       'List work finished in this project recently (newest first), linked to the case or not. Use it to find the change that landed just before the problem started: unlinked changes that line up in time are strong leads.',
     parameters: {
       type: 'object',
-      properties: { days: { type: 'number', description: 'How far back to look, in days (default 21, at most 90).' } },
+      properties: {
+        days: { type: 'number', description: 'How far back to look, in days (default 21, at most 90).' },
+        keywords: { type: 'array', items: { type: 'string' }, description: 'Optional: words to look for in the changes, besides the words of the case itself.' },
+      },
       required: [],
     },
   },
@@ -306,11 +309,12 @@ const HANDLERS = {
     return { text, cards: fresh.map((n) => n.id), note: `Searched history for ${words.join(', ')}` };
   },
 
-  async what_changed(ws, { days } = {}) {
+  async what_changed(ws, { days, keywords } = {}) {
     const victim = ws.board.victim;
     const projectKey = victim.key.split('-')[0];
     const window = Number(days) > 0 ? Number(days) : 21;
-    const found = await atl.findRecentChanges(ws.deps.client, { projectKey, issueKey: victim.key, days: window });
+    const words = [...(Array.isArray(keywords) ? keywords : []), ...(ws.board.keywords || [])].map((k) => String(k).toLowerCase().trim()).filter(Boolean);
+    const found = await atl.findRecentChanges(ws.deps.client, { projectKey, issueKey: victim.key, days: window, keywords: [...new Set(words)] });
     if (!found.length) {
       ws.remember('victim', `No work was finished in ${projectKey} in the last ${window} days.`);
       return { text: `No work was finished in ${projectKey} in the last ${window} days.`, cards: [], note: 'Checked what changed recently' };
@@ -335,17 +339,18 @@ const HANDLERS = {
         // What was actually done usually lives in the last comment ("paused the indexer with a flag").
         _did: lastComment(f).slice(0, 200),
         _when: when,
+        _related: !!i.related,
       };
     });
     // Cards already on the board under another id keep their place; only new ones are pinned.
     const fresh = ws.addNodes(
-      nodes.map(({ _what, _when, _did, ...n }) => n),
+      nodes.map(({ _what, _when, _did, _related, ...n }) => n),
       nodes.map((n) => ({ id: `e-${n.id}`, source: 'victim', target: n.id, relation: 'changed recently' }))
     );
     const cardOf = (n) => (fresh.find((x) => x.id === n.id) || ws.cardForKey(n.key) || n).id;
     const text = [
       `Work finished in ${projectKey} in the last ${window} days, newest first:`,
-      ...nodes.map((n) => `- [${cardOf(n)}] ${n.key} ${n.title}${n._when ? ` | done ${n._when}` : ''}${n._what ? ` | ${n._what}` : ''}${n._did ? ` | last comment: ${n._did}` : ''}`),
+      ...nodes.map((n) => `- [${cardOf(n)}] ${n._related ? '(mentions words from this case) ' : ''}${n.key} ${n.title}${n._when ? ` | done ${n._when}` : ''}${n._what ? ` | ${n._what}` : ''}${n._did ? ` | last comment: ${n._did}` : ''}`),
     ].join('\n');
     ws.remember('victim', text);
     return { text, cards: nodes.map(cardOf), note: `Checked what changed in the last ${window} days` };
