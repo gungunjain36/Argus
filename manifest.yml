@@ -7,7 +7,7 @@ modules:
         function: resolver
       render: default
       title: Argus
-      icon: resource:board;icon.svg
+      icon: resource:icons;argus.svg
 
   # The Cold Case Archive, one per project.
   jira:projectPage:
@@ -25,7 +25,7 @@ modules:
       description: A sharp, dry-witted detective that investigates Jira issues by
         connecting people, linked work, documents and similar past cases, then
         proposes ranked theories and the next step.
-      icon: resource:board;icon.svg
+      icon: resource:icons;argus.svg
       prompt: |
         You are the Argus Detective, an investigator for software and business teams working in Jira.
         Every Jira issue the user brings you is a "case". Your job: find out what really happened and what to do next.
@@ -240,6 +240,9 @@ modules:
 resources:
   - key: board
     path: static/board/build
+  # Icons live outside the board build, so a deploy without a fresh build still ships the current logo.
+  - key: icons
+    path: static/icons
 
 permissions:
   scopes:
