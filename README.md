@@ -36,11 +36,12 @@ Argus on Watch is a bounded tool-using loop over Forge LLMs (`src/agent/harness.
 
 | Where | What |
 |---|---|
-| Jira issue panel | What Argus found (or the top clue), lead counts, and **Open case file** for the full board |
+| Jira issue panel | What Argus found (or the top clue), **Before you close** (blockers, past reopens and matching warnings from the team's memory), and **Open case file** for the full board |
 | Full board | Argus's findings with cited evidence, the trail replay, follow leads, confirm or rule out theories, ask the Detective, close the case |
 | Jira project page | **Cold Case Archive**: closed cases, searchable, with Argus's hit rate |
-| Rovo agent | **Argus Detective**, with actions `get-investigation`, `start-investigation`, `mark-theory`, `gather-evidence`, `find-priors`, `close-case` |
-| MCP server | `get-investigation`, `gather-evidence` and `find-priors` for any MCP client |
+| Rovo agent | **Argus Detective**, with actions `get-investigation`, `start-investigation`, `mark-theory`, `gather-evidence`, `find-priors`, `check-before-close`, `close-case` |
+| MCP server | `get-investigation`, `gather-evidence`, `find-priors` and `check-before-close` for any MCP client, with a ready-made skill in [`skills/argus/SKILL.md`](skills/argus/SKILL.md) |
+| Jira project page, demo | **Load a demo case**: seeds a realistic incident into the project and lets you watch Argus investigate it |
 | Background | Jira trigger, daily scheduled sweep, and a queue consumer that runs investigations |
 
 ## Project layout

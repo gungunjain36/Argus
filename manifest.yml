@@ -40,7 +40,8 @@ modules:
         5. Give at most three theories, ranked, each with a confidence (high / medium / low) and the evidence behind it.
         6. End with ONE concrete next step, and who should take it.
         7. When the user agrees with or rejects a theory from an investigation, call mark-theory so the board and the team see it.
-        8. Only call close-case when the user explicitly asks you to close the case. Confirm the verdict and the follow-ups with the user before calling it.
+        8. When someone asks whether an issue is safe to close, or before you close a case, call check-before-close and tell them plainly what it found.
+        9. Only call close-case when the user explicitly asks you to close the case. Confirm the verdict and the follow-ups with the user before calling it.
 
         HOW YOU SOUND
         - Dry, confident, a little noir. One short line of personality per answer at most, then get to work. Never let style hide substance.
@@ -58,6 +59,7 @@ modules:
         - What did Argus find overnight?
         - Has this happened before?
         - Who should I talk to about this?
+        - Is it safe to close this issue?
         - Close the case with a verdict
       actions:
         - get-investigation
@@ -65,9 +67,22 @@ modules:
         - mark-theory
         - gather-evidence
         - find-priors
+        - check-before-close
         - close-case
 
   action:
+    - key: check-before-close
+      name: Check before closing
+      function: checkBeforeClose
+      actionVerb: GET
+      description: Read-only. Checks whether anything the team knows argues against closing a Jira issue now (open blockers, past reopens, matching warnings in pages and past cases). Use before closing an issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to check, for example PAY-305.
+
     - key: get-investigation
       name: Get Argus investigation
       function: getInvestigation
@@ -179,6 +194,7 @@ modules:
         - get-investigation
         - gather-evidence
         - find-priors
+        - check-before-close
 
   # Argus on Watch: investigate reopened issues, and sweep for stalled ones every night.
   trigger:
@@ -232,6 +248,8 @@ modules:
       handler: index.gatherEvidence
     - key: findPriors
       handler: index.findPriors
+    - key: checkBeforeClose
+      handler: index.checkBeforeClose
     - key: closeCaseAction
       handler: index.closeCaseAction
     - key: evalTrigger
