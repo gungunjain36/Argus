@@ -76,6 +76,7 @@ const FAR_ZOOM = 0.85;
 
 function BoardInner({ caseData, onToast }) {
   const flow = useReactFlow();
+  const canvasRef = useRef(null);
   const far = useStore((s) => s.transform[2] < FAR_ZOOM);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -327,7 +328,12 @@ function BoardInner({ caseData, onToast }) {
     async (prompt) => {
       const res = await api.askDetective(prompt);
       if (res === 'mock') onToast(`In Jira, this opens Rovo chat with the Detective: “${prompt}”`, 'info');
-      else if (res === false) onToast("Rovo isn't switched on for this site, so the Detective can't talk yet. The clues and theories in the notebook still work.", 'warning');
+      else if (res === false)
+        onToast(
+          "Rovo isn't turned on for this site yet, so the Detective can't chat. To turn it on, a site or organization admin opens Atlassian Administration, finds Rovo and activates it for this site; then reload this page. Everything else in Argus works without it.",
+          'warning',
+          { label: 'Open Atlassian Administration', onClick: () => api.openUrl(api.ROVO_ADMIN_URL) }
+        );
     },
     [onToast]
   );
@@ -467,7 +473,30 @@ function BoardInner({ caseData, onToast }) {
   };
 
   // Full screen uses the browser's full screen where the frame allows it, and always hides the side panel.
-  const refit = () => setTimeout(() => flow.fitView({ padding: 0.12, duration: 500 }), 250);
+  // The board refits itself whenever its size changes (see the ResizeObserver below), so nothing to do here.
+  const refit = () => {};
+
+  // Maximize, Restore, or a resized window: once the board has settled at its new size, frame the cards again.
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    let last = null;
+    let timer;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (last && Math.abs(width - last.width) < 40 && Math.abs(height - last.height) < 40) return;
+      const first = !last;
+      last = { width, height };
+      if (first) return; // the first framing happens when the cards are measured
+      clearTimeout(timer);
+      timer = setTimeout(() => flow.fitView({ padding: 0.12, duration: 400 }), 180);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      clearTimeout(timer);
+    };
+  }, [flow]);
   const toggleMax = async () => {
     const next = !maxed;
     setMaxed(next);
@@ -480,6 +509,18 @@ function BoardInner({ caseData, onToast }) {
     }
     refit();
   };
+  // The header's Maximize / Restore button asks through a window event; tell it the current state back.
+  const toggleRef = useRef(toggleMax);
+  toggleRef.current = toggleMax;
+  useEffect(() => {
+    const onToggle = () => toggleRef.current();
+    window.addEventListener('argus:toggle-max', onToggle);
+    return () => window.removeEventListener('argus:toggle-max', onToggle);
+  }, []);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('argus:max-state', { detail: maxed }));
+  }, [maxed]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('is-max', maxed);
     if (!maxed) return undefined;
@@ -513,7 +554,7 @@ function BoardInner({ caseData, onToast }) {
           )}
         </AnimatePresence>
 
-        <div className="board-canvas">
+        <div className="board-canvas" ref={canvasRef}>
         {/* the zones label and count the cards, so the toolbar only holds view controls */}
         <div className="board-toolbar" aria-label="Board view">
           {running && (

@@ -811,7 +811,8 @@ html[data-color-mode='dark'] .card-witness .kind-pill { color: var(--ds-text-acc
 .react-flow__background .react-flow__background-pattern { stroke: color-mix(in srgb, var(--c-line) 45%, transparent); }
 
 /* full screen: the board fills the view; the notebook slides over it on demand */
-html.is-max .topbar, html.is-max .demo-bar { display: none; }
+/* in full screen the header stays, so Restore and Minimize are always in reach */
+html.is-max .demo-bar { display: none; }
 .case-layout.is-max { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); position: relative; overflow: hidden; }
 .case-layout.is-max .notebook {
   position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(420px, calc(100% - 40px));
@@ -1120,3 +1121,10 @@ html[data-color-mode='dark'] .app .card-victim .kind-pill { color: var(--cl-ink)
 .risk q { font-style: italic; }
 .risk-source, .risk-waiting { margin-top: 2px; font-size: 12px; color: var(--c-text-subtle, #505258); }
 .risk-waiting b { color: var(--c-text, #172b4d); }
+
+/* window controls in the header */
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.window-controls { display: flex; gap: 4px; }
+.window-controls .btn { white-space: nowrap; }
+/* a flag with an action button */
+.flag-action { display: flex; margin-top: 8px; }
