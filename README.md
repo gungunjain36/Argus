@@ -21,6 +21,19 @@ Built on Atlassian Forge for Codegeist 2026.
 
 [![Watch the 3-minute Argus demo on YouTube](docs/brand/demo-thumbnail.jpg)](https://youtu.be/zfNpJrrV_AU)
 
+## Try it on your site
+
+**[Install Argus on Jira and Confluence](https://developer.atlassian.com/console/install/218b6f1d-1120-4c0f-b8c2-b74a8419b322?signature=AYABeN9uWgxc5mMHIxoHbfapnHYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2poWkYxXDfs3J2%2BguB7TDQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBG2PEJAh5O7U62pFAIBEIA7Gzt%2FTZ3%2FqYhV3CJOyq4XB%2B%2Ff3SYQtjIw8eo0DarFETXa5fLn8b2%2F7j7X5kTLVyeTSymAvjc%2Bd%2F0SPLcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH9aAaSNXPOyXQJAflkIJ5dAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMNClGL4BTDyJ2Qlp%2FAgEQgDtQIFSwXgw8UWXG%2FCY0I7CPGYF4JNmzSbiQbMxl0NHT0cc3yw1Caz%2Ba1G7dXKuD3iExSphiabU8ACnAiwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAYfhY3%2FuW0WzEmTRC3Sq5NAAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxD473dhpFZFNgY5skCARCAO41b82dGR%2BSXDN4cMA62wYs7CYfsuIoeecCkKdpOJM%2BVqyzzGSGcaNyzOkGazBaf2WveWHzZzJM5uzJ%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAPAC269yRx6u2B9lTAoYUgf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLWteFsu3iUnA7lp8uYMKGqflwwcM2%2FReChzIln0DjCJaMBoi4JaFSP7LqzhD3JxkeFa8N4zP5bKL%2BnoKhy8TxXmy8%3D&product=jira&product=confluence)**
+
+1. Open the link above, pick your Atlassian site and approve the install. It installs on Jira and Confluence:
+   you use Argus in Jira, and it reads Confluence pages as evidence.
+2. In Jira, open a project and choose **Argus** in the project sidebar, then **Load a demo case**. Argus creates a small
+   realistic incident (a few issues and Confluence pages) and investigates it while you watch.
+3. Or open any Jira issue and click **Argus** under the issue title to see its evidence board.
+
+The evidence board and Argus on Watch work on any site. The **Argus Detective** chat agent needs Rovo turned on for the
+site.
+
 ## How the agent works
 
 Argus on Watch is a bounded tool-using loop over Forge LLMs (`src/agent/harness.js`).
