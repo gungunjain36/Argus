@@ -1,0 +1,340 @@
+{
+  "voice": "en-US-AvaNeural",
+  "rate": "-3%",
+  "note": "Demo data. The same Argus screens you get inside Jira.",
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "motion",
+      "layout": "intro",
+      "data": {
+        "title": "Argus",
+        "tagline": "Stop the same problems from coming back."
+      },
+      "say": "This is Argus. It helps teams stop the same problems from coming back."
+    },
+    {
+      "id": "story",
+      "kind": "motion",
+      "layout": "story",
+      "data": {
+        "ticket": "PAY-311",
+        "summary": "Customers can't pay at checkout",
+        "before": "Fixed last week",
+        "after": "It's back"
+      },
+      "say": "Here's a story every team knows. Last week, a payment bug was fixed. Today, it's back. Customers can't pay, and nobody remembers why it broke the first time."
+    },
+    {
+      "id": "clues",
+      "kind": "motion",
+      "layout": "clues",
+      "data": {
+        "clues": [
+          {
+            "icon": "chat",
+            "source": "Jira comment",
+            "text": "It started right after PR #482 was merged."
+          },
+          {
+            "icon": "doc",
+            "source": "Confluence page",
+            "text": "Never remove the retry wrapper before SDK v5."
+          },
+          {
+            "icon": "code",
+            "source": "Bitbucket pull request",
+            "text": "PR #482: remove the old retry wrapper."
+          },
+          {
+            "icon": "ticket",
+            "source": "Old Jira bug",
+            "text": "PAY-212: same timeouts, fixed with retries."
+          }
+        ]
+      },
+      "say": "The answer is already there. A comment from three weeks ago. A warning in a team document. A code change. And an old bug, solved last year. But these clues live in different places."
+    },
+    {
+      "id": "cost",
+      "kind": "motion",
+      "layout": "cost",
+      "data": {
+        "items": [
+          {
+            "icon": "clock",
+            "text": "Hours of digging"
+          },
+          {
+            "icon": "question",
+            "text": "Guesswork"
+          },
+          {
+            "icon": "repeat",
+            "text": "The same mistake, again"
+          }
+        ]
+      },
+      "say": "So people start from zero. They spend hours digging, they guess, and the same mistake happens again."
+    },
+    {
+      "id": "solution",
+      "kind": "motion",
+      "layout": "solution",
+      "data": {
+        "items": [
+          {
+            "icon": "search",
+            "text": "What happened"
+          },
+          {
+            "icon": "check",
+            "text": "The proof"
+          },
+          {
+            "icon": "arrow",
+            "text": "What to do next"
+          }
+        ]
+      },
+      "say": "Argus does the digging for you. It reads everything connected to the issue, and tells you what happened, shows the proof, and suggests what to do next."
+    },
+    {
+      "id": "demo",
+      "kind": "app",
+      "step": "Step 1",
+      "label": "Load a demo in one click",
+      "url": "#archive",
+      "actions": [
+        {
+          "wait": 1200
+        },
+        {
+          "mark": ".demo-case",
+          "label": "One click loads a realistic demo",
+          "for": 4200
+        },
+        {
+          "click": "Load the demo case"
+        },
+        {
+          "wait": 5200
+        },
+        {
+          "mark": ".demo-case",
+          "label": "Ready, and Argus is already on it",
+          "for": 3000
+        }
+      ],
+      "say": "Let's see it in Jira. With one click, we load a demo: a payment bug that keeps coming back."
+    },
+    {
+      "id": "live",
+      "kind": "app",
+      "step": "Step 2",
+      "label": "Argus investigates on its own",
+      "url": "#board-fresh",
+      "zoom": {
+        "to": ".notebook",
+        "from": 3500,
+        "scale": 1.25
+      },
+      "actions": [
+        {
+          "wait": 1500
+        },
+        {
+          "click": "Run Argus"
+        },
+        {
+          "wait": 2500
+        },
+        {
+          "mark": ".live-run",
+          "label": "Each step, as it happens",
+          "for": 6000
+        },
+        {
+          "wait": 7500
+        }
+      ],
+      "say": "Argus starts investigating on its own. Watch it read each card on the board: the people, the related tickets, the documents and the code changes. Every step shows up here, as it happens."
+    },
+    {
+      "id": "verdict",
+      "kind": "app",
+      "step": "Step 3",
+      "label": "The answer first",
+      "url": "#board",
+      "actions": [
+        {
+          "wait": 1000
+        },
+        {
+          "mark": ".case-summary",
+          "label": "The likely cause, and how sure Argus is",
+          "for": 6500
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "Show the evidence"
+        },
+        {
+          "wait": 6000
+        }
+      ],
+      "say": "In about a minute, it has an answer. A safety feature in the code was removed too early, so payments time out again. Argus is eighty-five percent sure, and the proof lights up on the board."
+    },
+    {
+      "id": "proof",
+      "kind": "app",
+      "step": "Step 4",
+      "label": "Every claim has proof",
+      "url": "#board",
+      "zoom": {
+        "to": ".notebook",
+        "from": 800,
+        "scale": 1.35
+      },
+      "actions": [
+        {
+          "wait": 1500
+        },
+        {
+          "click": "Evidence (4)"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "mark": ".evidence-list",
+          "label": "Quoted word for word from real tickets and docs",
+          "for": 7500
+        },
+        {
+          "wait": 7000
+        }
+      ],
+      "say": "Every claim points to real proof. These quotes come word for word from the tickets and documents Argus read. Nothing is made up, and Argus never blames a person."
+    },
+    {
+      "id": "pr",
+      "kind": "app",
+      "step": "Step 5",
+      "label": "It reads the code change too",
+      "url": "#board",
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "clickNode": "link-1"
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "click": "Read the PR"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "mark": ".pr-comments",
+          "label": "A reviewer's warning that was missed",
+          "for": 4500
+        },
+        {
+          "wait": 2600
+        }
+      ],
+      "say": "It even reads the code change, and finds a reviewer's warning that everyone missed."
+    },
+    {
+      "id": "close",
+      "kind": "app",
+      "step": "Step 6",
+      "label": "A check before you close",
+      "url": "#teaser",
+      "css": ".demo-panel { zoom: 1.45; } body { background: #f4f5f7; }",
+      "actions": [
+        {
+          "wait": 800
+        },
+        {
+          "mark": ".close-check",
+          "label": "Warns you before you repeat an old mistake",
+          "for": 16500
+        },
+        {
+          "wait": 16800
+        }
+      ],
+      "say": "And before anyone closes a ticket, Argus checks the team's memory. Here, an old document says: never remove the retry wrapper before SDK v5. And SDK v5 isn't done yet. So Argus warns you, before the same mistake happens again."
+    },
+    {
+      "id": "where",
+      "kind": "motion",
+      "layout": "where",
+      "data": {},
+      "say": "So where do you find Argus? First, on any Jira issue, open the Argus panel. Second, every project has an Argus page, with your past cases and the demo. Third, in Rovo chat, just ask the Argus Detective. And in Confluence, Argus reads your pages and postmortems as evidence."
+    },
+    {
+      "id": "trust",
+      "kind": "motion",
+      "layout": "features",
+      "data": {
+        "title": "Safe by design",
+        "items": [
+          {
+            "icon": "lock",
+            "title": "Private",
+            "text": "People only see what they're allowed to see."
+          },
+          {
+            "icon": "hand",
+            "title": "You stay in control",
+            "text": "Argus never changes your work on its own."
+          },
+          {
+            "icon": "chat",
+            "title": "Works with Rovo",
+            "text": "Ask the Argus Detective in Rovo chat."
+          },
+          {
+            "icon": "plug",
+            "title": "Works without AI too",
+            "text": "The board and the close check always work."
+          }
+        ]
+      },
+      "say": "Argus is safe by design. People only see what they're allowed to see. Argus never changes your work on its own. You can chat with it in Rovo, Atlassian's AI assistant. And the board works even without AI."
+    },
+    {
+      "id": "result",
+      "kind": "motion",
+      "layout": "stat",
+      "data": {
+        "value": 7,
+        "of": 8,
+        "title": "right causes found",
+        "text": "Tested on eight realistic incidents, with the real AI model."
+      },
+      "say": "We tested Argus on eight realistic incidents. It found the right cause in seven of them."
+    },
+    {
+      "id": "outro",
+      "kind": "motion",
+      "layout": "outro",
+      "data": {
+        "title": "Argus",
+        "tagline": "Find the cause. Prove it. Stop it from coming back.",
+        "built": "Built on Atlassian Forge and Rovo",
+        "link": "github.com/gungunjain36/Argus"
+      },
+      "say": "Argus. Find the cause, prove it, and stop it from coming back."
+    }
+  ]
+}

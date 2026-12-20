@@ -64,4 +64,4 @@ Atlassian Forge, Forge LLMs, Rovo (agent, actions, MCP), Jira and Confluence RES
 - **Quick start:** install on Jira (and Confluence, to read pages), open any project, choose the **Argus** page, click **Load a demo case**, then **Open the case**.
 - **Marketplace:** submitted for listing as "Argus: AI investigator for Jira". Review ticket: https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-200506 (listing: https://marketplace.atlassian.com/apps/3251941689)
 - **Repository:** https://github.com/gungunjain36/Argus
-- **Demo video:** [link]
+- **Demo video:** https://youtu.be/zfNpJrrV_AU

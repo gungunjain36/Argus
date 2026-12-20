@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Argus demo: compose</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=block" />
+<style>html, body { margin: 0; background: #fff7ee; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="characters.js"></script>
+<script>
+// Puts the recorded scenes, the narration, original background music, subtitles, a cute cursor, the mascot's
+// callouts and circle transitions on one timeline, and records it. Served by compose.mjs, which saves the upload.
+const W = 1920, H = 1080, FPS = 30, IRIS = 0.7, VOICE_DELAY = 0.35;
+const CREAM = '#fff7ee'; // INK comes from characters.js
+const PANEL = { x: 150, y: 92, w: 1620, h: 908, r: 60 };
+const WIN = { x: 280, y: 140, w: 1360, bar: 40 };
+WIN.ch = WIN.w * 9 / 16; WIN.h = WIN.bar + WIN.ch;
+const HEAD = '"Fredoka", "Segoe UI", sans-serif', BODY = '"Nunito", "Segoe UI", sans-serif';
+const canvas = document.getElementById('c');
+const TICK = new URLSearchParams(location.search).has('tick');
+const g = canvas.getContext('2d');
+const log = (m) => fetch('/log', { method: 'POST', body: String(m) });
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const backOut = (x) => { x = clamp(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+
+// ---------- the playful frame for app scenes, drawn once ----------
+const backdrop = document.createElement('canvas'); backdrop.width = W; backdrop.height = H;
+(() => {
+  const b = backdrop.getContext('2d');
+  b.fillStyle = CREAM; b.fillRect(0, 0, W, H);
+  for (const [x, y, r, c] of [[60, 40, 300, '#ffe1cf'], [1860, 200, 260, '#e8deff'], [980, 1120, 380, '#d9f0ff'], [1780, 980, 120, '#ffe7a3']]) { b.fillStyle = c; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill(); }
+  // the big gradient panel, with a chunky outline and offset shadow
+  b.fillStyle = INK; b.beginPath(); b.roundRect(PANEL.x + 12, PANEL.y + 14, PANEL.w, PANEL.h, PANEL.r); b.fill();
+  const gr = b.createLinearGradient(PANEL.x, PANEL.y, PANEL.x + PANEL.w, PANEL.y + PANEL.h);
+  gr.addColorStop(0, '#4cc9f0'); gr.addColorStop(0.5, '#b9a6ff'); gr.addColorStop(1, '#ff9ed2');
+  b.fillStyle = gr; b.beginPath(); b.roundRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, PANEL.r); b.fill();
+  b.lineWidth = 5; b.strokeStyle = INK; b.stroke();
+  // soft shine and a few sparkles on the panel
+  const sh = b.createRadialGradient(PANEL.x + 300, PANEL.y + 120, 0, PANEL.x + 300, PANEL.y + 120, 700);
+  sh.addColorStop(0, 'rgba(255,255,255,0.45)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  b.fillStyle = sh; b.beginPath(); b.roundRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, PANEL.r); b.fill();
+  b.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [x, y, s] of [[PANEL.x + 70, PANEL.y + 220, 14], [PANEL.x + PANEL.w - 70, PANEL.y + 140, 18], [PANEL.x + PANEL.w - 90, PANEL.y + PANEL.h - 180, 12]]) {
+    b.beginPath(); b.moveTo(x, y - s); b.quadraticCurveTo(x, y, x + s, y); b.quadraticCurveTo(x, y, x, y + s); b.quadraticCurveTo(x, y, x - s, y); b.quadraticCurveTo(x, y, x, y - s); b.fill();
+  }
+})();
+
+const svgImage = (svg) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { log('mascot image failed'); res(null); }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+
+// ---------- original background music: a cheerful marimba loop, mixed under the voice ----------
+function scheduleMusic(ac, out, t0, total, speech) {
+  const bus = ac.createGain(); bus.connect(out);
+  const BPM = 116, beat = 60 / BPM, bar = beat * 4;
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const prog = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]]; // C  G  Am  F
+  const noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate);
+  { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const tone = (freq, at, dur, vol, type = 'sine') => {
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, at); gn.gain.exponentialRampToValueAtTime(vol, at + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(gn); gn.connect(bus); o.start(at); o.stop(at + dur + 0.05);
+  };
+  const marimba = (m, at, vol) => { tone(N(m), at, 0.45, vol, 'sine'); tone(N(m) * 4, at, 0.08, vol * 0.25, 'sine'); };
+  const shaker = (at, vol) => {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(vol, at); gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+    s.connect(f); f.connect(gn); gn.connect(bus); s.start(at); s.stop(at + 0.1);
+  };
+  const kick = (at, vol) => {
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(45, at + 0.14);
+    gn.gain.setValueAtTime(vol, at); gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+    o.connect(gn); gn.connect(bus); o.start(at); o.stop(at + 0.25);
+  };
+  const snap = (at, vol) => {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(vol, at); gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    s.connect(f); f.connect(gn); gn.connect(bus); s.start(at); s.stop(at + 0.15);
+  };
+  const bars = Math.ceil(total / bar) + 1;
+  const melody = [0, 1, 2, 1, 2, 0, 1, 2]; // arpeggio steps over the chord
+  for (let k = 0; k < bars; k++) {
+    const chord = prog[k % 4], s = t0 + k * bar;
+    tone(N(chord[0] - 24), s, beat * 1.6, 0.16, 'triangle');                // bass
+    tone(N(chord[0] - 24), s + beat * 2, beat * 1.4, 0.13, 'triangle');
+    for (const m of chord) tone(N(m), s, bar * 0.98, 0.018, 'triangle');      // soft pad
+    for (let i = 0; i < 8; i++) {                                           // marimba arpeggio, up an octave every other bar
+      const m = chord[melody[i]] + (k % 2 ? 12 : 0);
+      if (!(k % 8 === 7 && i > 5)) marimba(m, s + i * beat / 2, i % 2 ? 0.05 : 0.075);
+    }
+    kick(s, 0.32); kick(s + beat * 2, 0.26);
+    snap(s + beat, 0.09); snap(s + beat * 3, 0.09);
+    for (let i = 0; i < 8; i++) shaker(s + i * beat / 2 + beat / 4, 0.025);
+  }
+  // levels: fade in, duck under the voice, fade out
+  const gn = bus.gain;
+  gn.setValueAtTime(0.0001, t0); gn.exponentialRampToValueAtTime(0.55, t0 + 0.8);
+  for (const [a, b] of speech) { gn.setTargetAtTime(0.2, t0 + a - 0.15, 0.08); gn.setTargetAtTime(0.55, t0 + b + 0.2, 0.25); }
+  gn.setTargetAtTime(0.0001, t0 + total - 1.4, 0.4);
+}
+
+// short sound effects: a whoosh for transitions, a click for the cursor, a pop for highlights
+function sfx(ac, out, kind, at) {
+  const noise = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
+  { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (kind === 'whoosh') {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(400, at); f.frequency.exponentialRampToValueAtTime(3500, at + 0.45);
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0.0001, at); gn.gain.exponentialRampToValueAtTime(0.12, at + 0.2); gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+    s.connect(f); f.connect(gn); gn.connect(out); s.start(at); s.stop(at + 0.6);
+  } else {
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.type = 'sine';
+    const [f0, f1, v, d] = kind === 'click' ? [1800, 900, 0.12, 0.05] : [500, 1100, 0.14, 0.12];
+    o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + d);
+    gn.gain.setValueAtTime(v, at); gn.gain.exponentialRampToValueAtTime(0.0001, at + d * 1.6);
+    o.connect(gn); gn.connect(out); o.start(at); o.stop(at + d * 2);
+  }
+}
+
+async function main() {
+  await Promise.all(['700 40px "Fredoka"', '600 40px "Fredoka"', '800 30px "Nunito"', '700 30px "Nunito"'].map((f) => document.fonts.load(f)));
+  log('fonts ok');
+  const mascotSvg = await svgImage(mascot({ size: 260, id: 'mc' }));
+  // draw the vector mascot once into a bitmap: redrawing an SVG every frame is too slow for real-time recording
+  let mascotImg = null;
+  if (mascotSvg) { mascotImg = document.createElement('canvas'); mascotImg.width = 260; mascotImg.height = 286; mascotImg.getContext('2d').drawImage(mascotSvg, 0, 0, 260, 286); }
+  log('mascot ' + !!mascotImg);
+  const logoImg = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'argus-logo.svg'; });
+  const { scenes } = await fetch('out/frames/manifest.json').then((r) => r.json());
+  let at = 0;
+  for (const s of scenes) { s.start = at; at += s.duration; }
+  const total = new URLSearchParams(location.search).has('probe') ? 9 : at + 0.8;
+  const appScenes = scenes.filter((s) => s.kind === 'app');
+
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  const buffers = await Promise.all(scenes.map((s) => fetch(`out/audio/${s.id}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b))));
+
+  // ---- frames ----
+  const cache = new Map(), ready = new Map(), last = new Map();
+  const load = (sid, file) => {
+    const key = `${sid}/${file}`;
+    if (!cache.has(key)) { const img = new Image(); img.src = `out/frames/${key}`; cache.set(key, img.decode().then(() => (ready.set(key, img), img)).catch(() => null)); }
+    return cache.get(key);
+  };
+  const idx = (s, t) => { let i = 0; while (i + 1 < s.frames.length && s.frames[i + 1].t <= t) i++; return i; };
+  const imageFor = (s, t) => {
+    const i = idx(s, t);
+    for (let j = i; j < Math.min(i + 14, s.frames.length); j++) load(s.id, s.frames[j].file);
+    if (ready.size > 100) for (const k of [...ready.keys()].slice(0, ready.size - 80)) { ready.delete(k); cache.delete(k); }
+    for (let j = i; j >= 0; j--) { const img = ready.get(`${s.id}/${s.frames[j].file}`); if (img) { last.set(s.id, img); return img; } }
+    return last.get(s.id) || null;
+  };
+  await Promise.all(scenes.map((s) => Promise.all(s.frames.slice(0, 8).map((f) => load(s.id, f.file)))));
+
+  const toC = (r) => { const k = WIN.w / r.vw; return { x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k }; };
+
+  // ---- camera inside the window: zoom gently into what's being explained ----
+  for (const s of appScenes) {
+    const shots = [{ t: 0, cx: 0.5, cy: 0.5, s: 1 }];
+    const focus = (r, t, scale) => { const c = toC(r); shots.push({ t, cx: (c.x + c.w / 2) / WIN.w, cy: (c.y + c.h / 2) / WIN.ch, s: scale }); };
+    if (s.zoom) focus(s.zoom.rect, s.zoom.t, Math.min(1.4, s.zoom.scale));
+    for (const c of s.clicks || []) focus(c.rect, Math.max(0, c.t - 0.9), 1.3);
+    for (const m of s.marks || []) {
+      const c = toC(m.rect);
+      focus(m.rect, Math.max(0, m.t - 0.2), clamp(Math.min((WIN.w * 0.7) / c.w, (WIN.ch * 0.62) / c.h), 1.05, 1.55));
+      shots.push({ t: m.until, cx: 0.5, cy: 0.5, s: 1 });
+    }
+    shots.sort((a, b) => a.t - b.t);
+    s.shots = shots;
+  }
+  const camera = (s, t) => {
+    const sh = s.shots; let i = 0; while (i + 1 < sh.length && sh[i + 1].t <= t) i++;
+    const cur = sh[i], prev = sh[i - 1] || cur, p = easeInOut((t - cur.t) / 1.0);
+    return { cx: lerp(prev.cx, cur.cx, p), cy: lerp(prev.cy, cur.cy, p), s: lerp(prev.s, cur.s, p) };
+  };
+
+  // ---- the cute cursor ----
+  const cursorAt = (s, t) => {
+    const pts = [{ t: 0, x: 0.7, y: 0.8 }];
+    for (const c of s.clicks || []) { const r = toC(c.rect); pts.push({ t: c.t, x: (r.x + r.w / 2) / WIN.w, y: (r.y + r.h / 2) / WIN.ch }); }
+    if (!(s.clicks || []).length) for (const m of s.marks || []) { const r = toC(m.rect); pts.push({ t: m.t + 0.6, x: (r.x + r.w * 0.85) / WIN.w, y: (r.y + r.h * 0.75) / WIN.ch }); }
+    pts.sort((a, b) => a.t - b.t);
+    let i = 0; while (i + 1 < pts.length && pts[i + 1].t <= t) i++;
+    let { x, y } = pts[i]; const b = pts[i + 1];
+    if (b && t > b.t - 0.8) { const p = easeInOut((t - (b.t - 0.8)) / 0.8); x = lerp(x, b.x, p); y = lerp(y, b.y, p); }
+    const lastClick = (s.clicks || []).filter((c) => c.t <= t).pop();
+    return { x, y, since: lastClick ? t - lastClick.t : 99 };
+  };
+  function drawCursor(x, y, since, t) {
+    g.save(); g.translate(x, y);
+    if (since < 0.6) { const p = since / 0.6; g.strokeStyle = `rgba(255, 95, 162, ${1 - p})`; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 14 + 46 * p, 0, 7); g.stroke(); }
+    const sq = since < 0.2 ? 0.82 : 1; g.scale(sq * 1.25, sq * 1.25); g.rotate(-0.25 + Math.sin(t * 3) * 0.04);
+    // a rounded pink pointer with eyes
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(4, 1, 46, 22); g.quadraticCurveTo(52, 26, 46, 30); g.lineTo(30, 34); g.lineTo(22, 50); g.quadraticCurveTo(18, 56, 14, 50); g.lineTo(-1, 6); g.quadraticCurveTo(-2, 0, 0, 0); g.closePath();
+    g.fillStyle = '#ff7eb6'; g.fill(); g.lineWidth = 3.5; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke();
+    const blink = (t % 3.2) > 3.05 ? 0.15 : 1;
+    for (const ex of [20, 30]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, 24, 5, 6 * blink, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(ex + 1, 25, 2.4 * blink, 0, 7); g.fill(); }
+    g.restore();
+  }
+
+  // ---- the mascot in the corner, and what it says ----
+  const activeMark = (s, t) => (s.marks || []).find((m) => t >= m.t && t < m.until + 0.4);
+  function drawMascot(s, t, alpha) {
+    const m = activeMark(s, t);
+    const entry = backOut(t / 0.8);
+    const hop = m ? Math.max(0, Math.sin(clamp((t - m.t) / 0.35) * Math.PI)) * 22 : 0;
+    const bob = Math.sin(t * 3.4) * 6;
+    const x = 30, y = H - 330 + (1 - entry) * 260 - hop + bob;
+    g.save(); g.globalAlpha = alpha;
+    if (mascotImg) g.drawImage(mascotImg, x, y, 260, 286);
+    if (m && m.label) {
+      const a = backOut((t - m.t) / 0.45) * (1 - easeOut((t - m.until) / 0.4));
+      if (a > 0.01) {
+        g.font = `800 32px ${BODY}`;
+        const tw = g.measureText(m.label).width, bw = tw + 56, bh = 74, bx = x + 236, by = H - 300;
+        g.save(); g.translate(bx, by + bh); g.scale(a, a); g.translate(-bx, -(by + bh));
+        g.fillStyle = INK; rr(bx + 6, by + 7, bw, bh, 26); g.fill();
+        g.fillStyle = '#fff'; rr(bx, by, bw, bh, 26); g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+        g.beginPath(); g.moveTo(bx + 4, by + bh - 26); g.lineTo(bx - 22, by + bh + 10); g.lineTo(bx + 34, by + bh - 2); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.stroke();
+        g.fillStyle = '#fff'; g.fillRect(bx + 4, by + bh - 30, 34, 26);
+        g.fillStyle = INK; g.textBaseline = 'middle'; g.fillText(m.label, bx + 28, by + bh / 2 + 2);
+        g.restore();
+      }
+    }
+    g.restore();
+  }
+
+  // ---- highlight: chunky outline, sunny glow, gentle wobble ----
+  function drawHighlight(m, t) {
+    const a = backOut((t - m.t) / 0.5) * (1 - easeOut((t - m.until) / 0.4));
+    if (a <= 0.01) return;
+    const r = toC(m.rect), pad = 12, wob = 1 + Math.sin((t - m.t) * 5) * 0.012;
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = (r.w + pad * 2) * wob, h = (r.h + pad * 2) * wob;
+    g.save();
+    g.globalAlpha = clamp(a) * 0.45; g.fillStyle = '#2b2540';
+    g.beginPath(); g.rect(-50, -50, WIN.w + 100, WIN.ch + 100); g.roundRect(cx - w / 2, cy - h / 2, w, h, 18); g.fill('evenodd');
+    g.globalAlpha = clamp(a);
+    g.shadowColor = 'rgba(255, 209, 102, 0.95)'; g.shadowBlur = 30;
+    g.lineWidth = 7; g.strokeStyle = '#ffd166'; rr(cx - w / 2, cy - h / 2, w, h, 18); g.stroke();
+    g.shadowColor = 'transparent'; g.lineWidth = 3.5; g.strokeStyle = INK; rr(cx - w / 2 - 5, cy - h / 2 - 5, w + 10, h + 10, 22); g.stroke();
+    g.restore();
+  }
+
+  // ---- the Argus badge on the frame ----
+  function drawBadge(alpha) {
+    g.save(); g.globalAlpha = alpha; g.translate(PANEL.x + PANEL.w - 300, PANEL.y - 18); g.rotate(0.025);
+    g.fillStyle = INK; rr(6, 7, 260, 66, 33); g.fill();
+    g.fillStyle = '#fff'; rr(0, 0, 260, 66, 33); g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+    if (logoImg) g.drawImage(logoImg, 22, 9, 48, 48);
+    g.fillStyle = INK; g.font = `700 40px ${HEAD}`; g.textBaseline = 'middle'; g.fillText('Argus', 84, 35);
+    g.restore();
+  }
+
+  // ---- step tag and subtitles ----
+  function drawStep(s, t, alpha) {
+    const k = appScenes.indexOf(s), p = backOut((t - 0.15) / 0.6);
+    if (p <= 0.01) return;
+    g.save(); g.globalAlpha = alpha; g.translate(PANEL.x + 40, PANEL.y - 18); g.rotate(-0.025); g.scale(p, p);
+    g.font = `700 30px ${HEAD}`; const st = `Step ${k + 1}`; const sw = g.measureText(st).width + 40;
+    g.font = `700 38px ${HEAD}`; const tw = g.measureText(s.label || '').width + 44;
+    g.fillStyle = INK; rr(6, 7, sw + tw, 66, 33); g.fill();
+    g.fillStyle = '#ffd166'; rr(0, 0, sw, 66, [33, 0, 0, 33]); g.fill();
+    g.fillStyle = '#fff'; rr(sw, 0, tw, 66, [0, 33, 33, 0]); g.fill();
+    g.lineWidth = 4; g.strokeStyle = INK; rr(0, 0, sw + tw, 66, 33); g.stroke();
+    g.beginPath(); g.moveTo(sw, 0); g.lineTo(sw, 66); g.stroke();
+    g.fillStyle = INK; g.textBaseline = 'middle'; g.font = `700 30px ${HEAD}`; g.fillText(st, 20, 35);
+    g.font = `700 38px ${HEAD}`; g.fillText(s.label || '', sw + 22, 35);
+    g.restore();
+  }
+  const subtitleAt = (s, t) => {
+    if (s.id === 'intro' || s.id === 'outro') return null;
+    const local = t - VOICE_DELAY;
+    const hit = (s.sentences || []).find((x) => local >= x.start - 0.05 && local < x.end + 0.15);
+    return hit ? hit.text : null;
+  };
+  function drawSubtitle(text) {
+    if (!text) return;
+    g.save(); g.font = `800 31px ${BODY}`;
+    const words = text.split(' '); const lines = []; let cur = '';
+    for (const w of words) { const next = cur ? cur + ' ' + w : w; if (g.measureText(next).width > 1480 && cur) { lines.push(cur); cur = w; } else cur = next; }
+    lines.push(cur);
+    const lh = 40, pad = 16, tw = Math.max(...lines.map((l) => g.measureText(l).width));
+    const bw = tw + pad * 3, bh = lines.length * lh + pad * 1.2, x = (W - bw) / 2, y = H - 18 - bh;
+    g.fillStyle = INK; rr(x + 5, y + 6, bw, bh, 20); g.fill();
+    g.fillStyle = '#fff'; rr(x, y, bw, bh, 20); g.fill(); g.lineWidth = 3.5; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, W / 2, y + pad * 0.6 + lh * i + lh / 2));
+    g.restore();
+  }
+
+  function drawApp(s, t, alpha) {
+    g.save(); g.globalAlpha = alpha;
+    g.drawImage(backdrop, 0, 0);
+    // the window inside the panel
+    g.fillStyle = INK; rr(WIN.x + 10, WIN.y + 12, WIN.w, WIN.h, 22); g.fill();
+    g.fillStyle = '#fff'; rr(WIN.x, WIN.y, WIN.w, WIN.h, 22); g.fill();
+    g.fillStyle = '#f1f0f7'; rr(WIN.x, WIN.y, WIN.w, WIN.bar, [22, 22, 0, 0]); g.fill();
+    ['#ff8fb1', '#ffd166', '#a8ecd0'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(WIN.x + 26 + i * 22, WIN.y + WIN.bar / 2, 7, 0, 7); g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke(); });
+    g.fillStyle = '#fff'; rr(WIN.x + WIN.w / 2 - 230, WIN.y + 8, 460, 24, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = '#d6d3e3'; g.stroke();
+    g.fillStyle = '#6b6480'; g.font = `800 15px ${BODY}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('your-site.atlassian.net  ·  Argus with demo data', WIN.x + WIN.w / 2, WIN.y + WIN.bar / 2 + 1);
+    g.textAlign = 'left';
+    // content, with the camera
+    const cam = camera(s, t), zs = cam.s;
+    const ox = WIN.x, oy = WIN.y + WIN.bar, cw = WIN.w, ch = WIN.ch;
+    g.save(); rr(ox, oy, cw, ch, [0, 0, 22, 22]); g.clip();
+    const vx = clamp(cam.cx * cw - cw / (2 * zs), 0, cw - cw / zs), vy = clamp(cam.cy * ch - ch / (2 * zs), 0, ch - ch / zs);
+    g.translate(ox, oy); g.scale(zs, zs); g.translate(-vx, -vy);
+    const img = imageFor(s, t); if (img) g.drawImage(img, 0, 0, cw, ch);
+    for (const m of s.marks || []) drawHighlight(m, t);
+    const c = cursorAt(s, t); drawCursor(c.x * cw, c.y * ch, c.since, t);
+    g.restore();
+    g.lineWidth = 4.5; g.strokeStyle = INK; rr(WIN.x, WIN.y, WIN.w, WIN.h, 22); g.stroke();
+    g.restore();
+    drawStep(s, t, alpha);
+    drawBadge(alpha);
+    drawMascot(s, t, alpha);
+  }
+
+  const drawMotion = (s, t, alpha) => { const img = imageFor(s, t); if (img) { g.save(); g.globalAlpha = alpha; g.drawImage(img, 0, 0, W, H); g.restore(); } };
+  const drawScene = (s, t, alpha = 1) => (s.kind === 'app' ? drawApp(s, t, alpha) : drawMotion(s, t, alpha));
+
+  function frame(t) {
+    let k = scenes.findIndex((s) => t >= s.start && t < s.start + s.duration); if (k === -1) k = scenes.length - 1;
+    const s = scenes[k], local = Math.min(t - s.start, s.duration), prev = scenes[k - 1];
+    if (prev && local < IRIS && !(prev.kind === 'app' && s.kind === 'app')) {
+      // circle "iris" wipe: the new scene opens out of a growing circle with a colourful ring
+      drawScene(prev, prev.duration);
+      const p = easeInOut(local / IRIS), rad = p * Math.hypot(W, H) / 2 + 2;
+      g.save(); g.beginPath(); g.arc(W / 2, H / 2, rad, 0, 7); g.clip(); drawScene(s, local); g.restore();
+      g.save(); g.lineWidth = 26; g.strokeStyle = ['#ffd166', '#ff8fb1', '#9fd8ff', '#c9b8ff'][k % 4]; g.beginPath(); g.arc(W / 2, H / 2, rad, 0, 7); g.stroke();
+      g.lineWidth = 5; g.strokeStyle = INK; g.beginPath(); g.arc(W / 2, H / 2, rad + 15, 0, 7); g.stroke(); g.restore();
+    } else if (prev && local < 0.5 && prev.kind === 'app' && s.kind === 'app') {
+      drawScene(prev, prev.duration); drawScene(s, local, easeInOut(local / 0.5));
+    } else drawScene(s, local);
+    drawSubtitle(subtitleAt(s, local));
+    if (TICK) { g.fillStyle = '#f00'; g.fillRect(0, 0, 200, 60); g.fillStyle = '#fff'; g.font = '40px sans-serif'; g.fillText(t.toFixed(2), 10, 45); }
+    if (t > total - 0.9) { g.fillStyle = `rgba(255,247,238,${clamp((t - (total - 0.9)) / 0.9)})`; g.fillRect(0, 0, W, H); }
+  }
+
+  // ---- stills: ?still=12,40 ----
+  const stills = new URLSearchParams(location.search).get('still');
+  if (stills) {
+    for (const ts of stills.split(',').map(Number)) {
+      let k = scenes.findIndex((s) => ts >= s.start && ts < s.start + s.duration); if (k === -1) k = scenes.length - 1;
+      const s = scenes[k]; await load(s.id, s.frames[idx(s, ts - s.start)].file);
+      g.clearRect(0, 0, W, H); frame(ts);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.88));
+      await fetch(`/still?t=${ts}`, { method: 'POST', body: blob });
+    }
+    await fetch('/done', { method: 'POST' });
+    return;
+  }
+
+  // ---- music and sound effects, rendered offline into one track (thousands of live audio events would slow
+  //      the audio clock that drives the pictures, and the video would drift from the sound) ----
+  const speech = [];
+  scenes.forEach((s) => { for (const x of s.sentences || []) speech.push([s.start + VOICE_DELAY + x.start, s.start + VOICE_DELAY + x.end]); });
+  const off = new OfflineAudioContext(2, Math.ceil((total + 1) * 44100), 44100);
+  const offOut = off.createGain(); offOut.connect(off.destination);
+  scheduleMusic(off, offOut, 0, total, speech);
+  scenes.forEach((s, k) => {
+    if (k > 0) sfx(off, offOut, 'whoosh', Math.max(0, s.start - 0.15));
+    for (const c of s.clicks || []) sfx(off, offOut, 'click', s.start + c.t);
+    for (const m of s.marks || []) sfx(off, offOut, 'pop', s.start + m.t);
+  });
+  const probe = new URLSearchParams(location.search).has('probe');
+  const musicBed = probe ? off.createBuffer(2, 44100, 44100) : await off.startRendering();
+  log('music rendered');
+
+  // ---- record ----
+  const mix = ac.createGain(); mix.connect(dest);
+  const stream = new MediaStream([...canvas.captureStream(FPS).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const type = (new URLSearchParams(location.search).get('codec') ? ['video/webm;codecs=' + new URLSearchParams(location.search).get('codec') + ',opus'] : []).concat(['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']).find((x) => MediaRecorder.isTypeSupported(x));
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
+  // warm up: the browser's capture pipeline drops the first few seconds of frames, so run a throwaway recording first
+  {
+    const warm = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+    const done = new Promise((r) => { warm.onstop = r; });
+    warm.start(500);
+    const w0 = performance.now();
+    await new Promise((resolve) => { const spin = () => { if (performance.now() - w0 > 7000) return resolve(); frame(0); setTimeout(spin, 16); }; spin(); });
+    warm.stop(); await done;
+    log('warmed up');
+  }
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const stopped = new Promise((r) => { rec.onstop = r; });
+  await ac.resume();
+  const t0 = ac.currentTime + 0.3;
+  scenes.forEach((s, k) => {
+    const src = ac.createBufferSource(); src.buffer = buffers[k]; src.connect(mix); src.start(t0 + s.start + VOICE_DELAY);
+  });
+  const bed = ac.createBufferSource(); bed.buffer = musicBed; bed.connect(mix); bed.start(t0);
+  const now = () => ac.currentTime - t0;
+  frame(0);
+  rec.start(1000);
+  log(`recording ${type}, ${total.toFixed(1)}s`);
+  await new Promise((resolve) => {
+    let n = 0, lastLog = 0; const tick = () => { const t = now(); if (t >= total) return resolve(); frame(Math.max(0, t)); n++; if (t < 8 && t - lastLog >= 0.5) { log(`t=${t.toFixed(2)} draws=${n} perf=${performance.now().toFixed(0)}`); lastLog = t; } setTimeout(tick, 1000 / FPS / 2); };
+    tick();
+  });
+  rec.stop(); await stopped;
+  await fetch('/length', { method: 'POST', body: String(total) });
+  await fetch('/save', { method: 'POST', body: new Blob(chunks, { type }) });
+  log('saved');
+  await fetch('/done', { method: 'POST' });
+}
+main().catch((e) => { log('ERROR ' + (e && e.stack || e)); fetch('/done', { method: 'POST' }); });
+</script>
+</body>
+</html>

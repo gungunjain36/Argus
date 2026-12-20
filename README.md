@@ -17,6 +17,10 @@ and pull requests, and lives in people's heads. Argus brings it together at the 
 
 Built on Atlassian Forge for Codegeist 2026.
 
+## Watch the demo
+
+[![Watch the 3-minute Argus demo on YouTube](docs/brand/demo-thumbnail.jpg)](https://youtu.be/zfNpJrrV_AU)
+
 ## How the agent works
 
 Argus on Watch is a bounded tool-using loop over Forge LLMs (`src/agent/harness.js`).
