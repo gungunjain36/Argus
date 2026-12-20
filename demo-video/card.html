@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Argus card</title>
+<style>
+  :root { --ink: #f4f7fb; --soft: #a9b8d0; --brand: #4c8dff; --brand-2: #1d6fe8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", Inter, system-ui, sans-serif; color: var(--ink); overflow: hidden;
+    background: radial-gradient(1200px 700px at 78% 18%, #1b3a72 0%, rgba(27, 58, 114, 0) 60%),
+                radial-gradient(900px 600px at 10% 90%, #13284f 0%, rgba(19, 40, 79, 0) 60%), #0b1220;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wrap { width: 1240px; display: grid; grid-template-columns: 1fr auto; gap: 64px; align-items: center; }
+  .eyebrow { font-size: 26px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); font-weight: 600; opacity: 0; animation: up 0.6s 0.1s forwards; }
+  h1 { font-size: 104px; line-height: 1.02; margin: 18px 0 20px; font-weight: 800; letter-spacing: -0.02em; opacity: 0; animation: up 0.7s 0.25s forwards; }
+  .subtitle { font-size: 40px; color: var(--soft); line-height: 1.3; opacity: 0; animation: up 0.7s 0.5s forwards; }
+  ul { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 22px; }
+  li { font-size: 38px; display: flex; gap: 20px; align-items: center; opacity: 0; transform: translateY(14px); }
+  li::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 6px rgba(76, 141, 255, 0.18); }
+  .foot { margin-top: 40px; font-size: 30px; color: var(--soft); font-family: Consolas, monospace; opacity: 0; animation: up 0.6s 0.9s forwards; }
+  .logo { width: 300px; height: 300px; opacity: 0; animation: pop 0.8s 0.2s forwards; filter: drop-shadow(0 30px 60px rgba(29, 111, 232, 0.45)); }
+  .has-bullets .logo { width: 220px; height: 220px; }
+  @keyframes up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <div class="subtitle" id="subtitle"></div>
+    <ul id="bullets"></ul>
+    <div class="foot" id="foot"></div>
+  </div>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs>
+    <linearGradient id="argus-d" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#3D8BFD"/><stop offset="1" stop-color="#0C4FC6"/></linearGradient>
+    <linearGradient id="argus-l" x1="0.15" y1="0.1" x2="0.85" y2="0.9"><stop offset="0" stop-color="#7AB2FF"/><stop offset="1" stop-color="#1D6FE8"/></linearGradient>
+    <mask id="argus-m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="42" cy="38" r="18" fill="#000"/></mask></defs>
+    <path d="M 5.4 51.6 L 22.6 9.6 C 24 6.2, 26.8 4.4, 30.2 4.4 C 33.6 4.4, 36.4 6.2, 37.8 9.6 L 50 36 L 30 36 L 21.8 55.4 C 20.9 57.4, 19 58.4, 16.8 58.4 L 10.5 58.4 C 6.5 58.4, 4.2 55, 5.4 51.6 Z" fill="url(#argus-d)" mask="url(#argus-m)"/>
+    <path d="M 28 38 A 14 14 0 1 0 56 38 A 14 14 0 1 0 28 38 Z M 34.8 38 A 7.2 7.2 0 1 1 49.2 38 A 7.2 7.2 0 1 1 34.8 38 Z" fill-rule="evenodd" fill="url(#argus-l)"/>
+    <g stroke="url(#argus-l)"><path d="M 50.49 46.49 L 60.49 56.49" stroke-width="7" stroke-linecap="round" fill="none"/></g>
+  </svg>
+</div>
+<script>
+  // The card's content comes in the URL's #fragment as JSON, so one page draws every card.
+  const card = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+  const set = (id, text) => { const el = document.getElementById(id); if (text) el.textContent = text; else el.remove(); };
+  set('eyebrow', card.eyebrow); set('title', card.title); set('subtitle', card.subtitle); set('foot', card.foot);
+  const ul = document.getElementById('bullets');
+  if (card.bullets && card.bullets.length) {
+    document.body.classList.add('has-bullets');
+    card.bullets.forEach((b, i) => {
+      const li = document.createElement('li');
+      li.textContent = b;
+      li.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: (card.step || 2200) * i + 700, fill: 'forwards', easing: 'ease-out' });
+      ul.appendChild(li);
+    });
+  } else ul.remove();
+</script>
+</body>
+</html>
