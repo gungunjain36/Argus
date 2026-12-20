@@ -10,7 +10,7 @@ Category: **Apps for Software Teams**. Bonus prizes: **Best Agents** (Rovo agent
 ## Inspiration
 Every team has an issue that was "fixed", then came back. The knowledge to crack it usually already exists: a comment from three weeks ago ("started right after PR #482 merged"), a postmortem that said "never remove the retry wrapper before SDK v5", a review warning on the pull request, a similar case someone solved last year. It's scattered across Jira, Confluence and pull requests, and nobody has time to piece it together. So teams re-investigate from zero, and sometimes repeat the exact mistake the postmortem warned about.
 
-Search finds documents. It doesn't find connections. And asking a chatbot gets a confident answer with no proof, that might quote things the reader isn't allowed to see. We wanted an investigator you can trust: one that does the legwork before anyone asks, shows its evidence, and never leaks.
+Search finds documents. It doesn't find connections. And asking a chatbot gets a confident answer with no proof, that might quote things the reader isn't allowed to see. I wanted an investigator you can trust: one that does the legwork before anyone asks, shows its evidence, and never leaks.
 
 ## What it does
 - **Argus on Watch investigates on its own.** When an issue is reopened, or an important issue goes quiet for two weeks, an AI agent investigates in the background. Anyone can also run it on any issue and **watch it work live**: cards light up as Argus reads them, new leads are pinned as it finds them, and a checklist grows step by step.
@@ -23,7 +23,7 @@ Search finds documents. It doesn't find connections. And asking a chatbot gets a
 - **Talk it through with the Argus Detective,** a Rovo agent. Its tools (get the investigation, gather evidence, find priors, check before closing, close the case) are reusable Rovo actions, and four of them are exposed to any MCP client through the Rovo MCP server, with a ready-made SKILL.md.
 - **Try it in one click.** On a fresh site, the Argus page offers **Load a demo case**: it files a realistic payments incident into the project, then Argus investigates it while you watch.
 
-## How we built it
+## How I built it
 - **Atlassian Forge**, end to end: a Custom UI issue panel and project page (React, React Flow, Framer Motion), resolvers, a Jira event trigger for reopens, a daily scheduled sweep for stalled issues, and an async queue consumer that runs investigations for up to 15 minutes.
 - **Forge LLMs** power the agent: a bounded tool-using loop with at most 8 tool calls and seven read-only tools: read an issue, follow a lead, read a page, read a pull request, search history, check what changed, search the archive. A final `submit_findings` passes through evidence checks before anything is stored.
 - **Facts first.** The board is built with plain code before the model starts, so the agent reasons from real cards, not a blank page. If the model is unavailable or fails, rule-based theories take over and the board says exactly why.
@@ -32,22 +32,22 @@ Search finds documents. It doesn't find connections. And asking a chatbot gets a
 - **Live progress.** Each step is written to Forge storage as it happens and the board polls it, so you watch the agent work rather than waiting on a spinner.
 - **An evaluation harness** in development: eight seeded incidents with known root causes, run against the real model through a token-gated web trigger, scored for the right cause, the right citations and a sensible next step.
 
-## Challenges we ran into
-- **Trusting an AI's answer.** We made the model prove itself: card citations, word-for-word quote checks, a no-blame rule, and one chance to fix rejected findings.
-- **Permission leaks hide in odd places.** Our first redaction passed every visible field, then our tests caught issue keys leaking through internal card ids, and later a quote taken from a hidden page but cited against a visible card. Each became a test.
-- **The model trusted a teammate's guess.** In our evaluation, "emails not reaching Gmail" was blamed on a new template because a comment said so, while the real cause, an unlinked DNS migration finished the same day, went unseen. That led to the `what_changed` tool and the "test guesses, explain every symptom" rules.
+## Challenges I ran into
+- **Trusting an AI's answer.** I made the model prove itself: card citations, word-for-word quote checks, a no-blame rule, and one chance to fix rejected findings.
+- **Permission leaks hide in odd places.** My first redaction passed every visible field, then my tests caught issue keys leaking through internal card ids, and later a quote taken from a hidden page but cited against a visible card. Each became a test.
+- **The model trusted a teammate's guess.** In my evaluation, "emails not reaching Gmail" was blamed on a new template because a comment said so, while the real cause, an unlinked DNS migration finished the same day, went unseen. That led to the `what_changed` tool and the "test guesses, explain every symptom" rules.
 - **Forge details.** Queue consumers must be plain functions with `@forge/events` v2 (every push was failing), Forge can't call Bitbucket from a Jira app (so pull requests are read through their REST APIs), and a full-screen modal hides Rovo chat (so the board closes itself when you ask the Detective).
 
-## Accomplishments we're proud of
-- **On eight seeded incidents with the real model, Argus put the right root cause first in 7 of 8, and cited the right evidence in 7 of 8.** Every run used the AI, and every quote passed the word-for-word check. *(One run of eight; we'd like more runs before calling it precise.)*
+## Accomplishments I'm proud of
+- **On eight seeded incidents with the real model, Argus put the right root cause first in 7 of 8, and cited the right evidence in 7 of 8.** Every run used the AI, and every quote passed the word-for-word check. *(One run of eight; I'd like more runs before calling it precise.)*
 - It's **useful without AI**: the board, the close check and the archive all work on plain rules, on any site.
 - It's **safe by design**: read-only background agent, viewer-level permissions on everything shown, no blame.
 - The **experience**: answer first, evidence on the board, live investigation, replay, and a one-click demo.
 
-## What we learned
+## What I learned
 - Agents get trustworthy when you check their work mechanically, not when you ask them nicely.
 - Context is mostly about connections and timing: what changed just before, and what someone already wrote down.
-- Evaluating with known answers changed our priorities: the biggest gain came from a new tool, not from prompt wording.
+- Evaluating with known answers changed my priorities: the biggest gain came from a new tool, not from prompt wording.
 
 ## What's next
 - **Teamwork Graph**, once it's generally available, to find related work and people across tools.
