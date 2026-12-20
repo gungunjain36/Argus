@@ -263,7 +263,7 @@ export async function openBoardModal(issueKey) {
  * board first: the chat is then in view, next to the issue and its Argus panel.
  */
 export async function askDetective(prompt) {
-  if (!inForge) return 'mock';
+  if (!inForge) return previewFlag('norovo') ? false : 'mock'; // preview: #board-norovo shows a site without Rovo
   const { rovo, view } = await bridge();
   try {
     if (rovo.isEnabled && !(await rovo.isEnabled())) return false;
@@ -274,6 +274,17 @@ export async function askDetective(prompt) {
     return false;
   }
 }
+
+/** Closes the case file (the Jira modal) and goes back to the issue. Returns false where there is no modal. */
+export async function closeCaseFile() {
+  if (!inForge || !openInModal) return false;
+  const { view } = await bridge();
+  await view.close();
+  return true;
+}
+
+/** Where a site admin turns Rovo on. */
+export const ROVO_ADMIN_URL = 'https://admin.atlassian.com';
 
 export async function openUrl(url) {
   if (!url) return;

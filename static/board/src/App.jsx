@@ -17,10 +17,11 @@ function appearanceOf(text) {
 function useFlag() {
   const [flag, setFlag] = useState(null);
   const timer = useRef();
-  const show = useCallback((text, appearance) => {
+  // `action` is an optional { label, onClick } button, e.g. a link to where a setting is changed.
+  const show = useCallback((text, appearance, action) => {
     clearTimeout(timer.current);
-    setFlag({ text, appearance: appearance || appearanceOf(text), id: Date.now() });
-    timer.current = setTimeout(() => setFlag(null), 6000);
+    setFlag({ text, appearance: appearance || appearanceOf(text), action: action || null, id: Date.now() });
+    timer.current = setTimeout(() => setFlag(null), action ? 15000 : 6000);
   }, []);
   return [flag, show, () => setFlag(null)];
 }
@@ -36,6 +37,36 @@ function DemoNav() {
       <a href="#archive">Archive</a>
       <a href="#board-fresh">Run Argus live</a>
     </nav>
+  );
+}
+
+/**
+ * Maximize / Restore and Minimize for the case file. The board owns full screen (it has to refit the view), so the
+ * header talks to it through window events: 'argus:toggle-max' asks, 'argus:max-state' answers.
+ */
+function WindowControls({ inModal }) {
+  const [maxed, setMaxed] = useState(false);
+  useEffect(() => {
+    const onState = (e) => setMaxed(!!e.detail);
+    window.addEventListener('argus:max-state', onState);
+    return () => window.removeEventListener('argus:max-state', onState);
+  }, []);
+  return (
+    <div className="window-controls" role="group" aria-label="Case file window">
+      <button
+        className="btn btn-subtle btn-compact"
+        onClick={() => window.dispatchEvent(new Event('argus:toggle-max'))}
+        aria-pressed={maxed}
+        title={maxed ? 'Restore the notebook beside the board (Esc)' : 'Give the board the whole screen'}
+      >
+        <Icon name={maxed ? 'minimize' : 'maximize'} size={14} /> {maxed ? 'Restore' : 'Maximize'}
+      </button>
+      {inModal && (
+        <button className="btn btn-subtle btn-compact" onClick={() => api.closeCaseFile()} title="Close the case file and go back to the issue">
+          <Icon name="close" size={14} /> Minimize
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -90,9 +121,10 @@ export default function App() {
             <span className="topbar-case">{caseData.caseNumber}</span>
             <span className="topbar-victim">{caseData.victim.title}</span>
           </div>
-          {ctx.mock && (
-            <DemoNav />
-          )}
+          <div className="topbar-right">
+            <WindowControls inModal={!!ctx.inModal} />
+            {ctx.mock && <DemoNav />}
+          </div>
         </header>
         <Board caseData={caseData} onToast={showToast} />
       </div>
@@ -113,7 +145,14 @@ export default function App() {
               exit={{ x: -24, opacity: 0 }}
             >
               <Icon name={FLAG_ICON[toast.appearance] || 'info'} className="flag-icon" />
-              <span className="flag-text">{toast.text}</span>
+              <span className="flag-text">
+                {toast.text}
+                {toast.action && (
+                  <button className="btn btn-default btn-compact flag-action" onClick={() => { toast.action.onClick(); hideToast(); }}>
+                    {toast.action.label}
+                  </button>
+                )}
+              </span>
               <button className="btn btn-subtle btn-icon" onClick={hideToast} aria-label="Dismiss">
                 <Icon name="close" size={14} />
               </button>
