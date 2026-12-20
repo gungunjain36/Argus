@@ -1,8 +1,8 @@
 # Argus privacy policy
 
-*Draft. Last updated [date]. Fill in the bracketed parts and have it reviewed before publishing.*
+*Draft. Last updated 30 November 2026. Have it reviewed before publishing.*
 
-This policy explains what data the Argus app for Jira ("Argus", "the app") handles, where it goes, and how long it is kept. Argus is provided by [vendor name] ("we").
+This policy explains what data the Argus app for Jira ("Argus", "the app") handles, where it goes, and how long it is kept. Argus is provided by Gungun Jain ("we").
 
 ## The short version
 - Argus runs on Atlassian Forge, inside Atlassian's cloud. We do not run our own servers and we cannot see your data.
@@ -33,13 +33,13 @@ Argus uses Atlassian's Forge LLMs to investigate. The issue text, page text and 
 Argus calls `api.bitbucket.org` and `api.github.com` only to read pull requests whose links appear on your Jira issues. Each request names the repository and pull request from that link. If your admin configures a read-only token for private repositories, it is sent with those requests. No other data is sent.
 
 ## Retention and deletion
-Investigations and closed cases are kept in Forge storage while the app is installed. Atlassian deletes an app's stored data after it is uninstalled, following Forge's data deletion policy. [Add any retention limit you choose to enforce.]
+Investigations and closed cases are kept in Forge storage while the app is installed. Atlassian deletes an app's stored data after it is uninstalled, following Forge's data deletion policy.
 
 ## Your rights
-Because the data lives in your Atlassian site, your site admins control it. For questions or requests about personal data, contact [support email].
+Because the data lives in your Atlassian site, your site admins control it. For questions or requests about personal data, contact gungunjainxia@gmail.com.
 
 ## Changes
 We will update this page when Argus's data handling changes, and note the date above.
 
 ## Contact
-[vendor name], [support email]
+Gungun Jain, gungunjainxia@gmail.com

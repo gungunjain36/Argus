@@ -17,7 +17,7 @@ Draft answers for the Marketplace's data, privacy and security questions, taken 
 | Data deletion | Stored data is removed by Atlassian after uninstall, per Forge's policy. |
 | Logging | Forge platform logs only. Argus logs operational messages, not issue content. |
 | Developer-only endpoint | The manifest includes a web trigger used for evaluation in development. It answers only when an `ARGUS_EVAL_TOKEN` environment variable is set, and it is not set in production, so it returns 404 there. Consider removing it from the production build before listing. |
-| Security contact | [security email] |
+| Security contact | gungunjainxia@gmail.com |
 
 ## Before submitting: things to check or change
 - **The evaluation web trigger:** remove it from the production manifest, or confirm it's acceptable as is (it's inert without the token).
