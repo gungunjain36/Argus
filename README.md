@@ -181,5 +181,5 @@ Keep names short, lowercase and hyphenated. Open a pull request into `main`, and
 
 ## License
 
-All rights reserved by the entrant (see Codegeist rules on submission ownership).
+Copyright 2026 Gungun Jain. Licensed under the [Apache License, Version 2.0](LICENSE).
 Third-party: React Flow (MIT), Framer Motion (MIT), Special Elite font (Apache-2.0), Inter font (OFL-1.1).
