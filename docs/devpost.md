@@ -1,6 +1,6 @@
 # Argus: Devpost write-up draft
 
-Category: **Apps for Software Teams**. Bonus prizes: **Best Agents** (Rovo agent and reusable actions), **Best app with MCP** (rovo:mcp tools plus an open-source SKILL.md), **Best Marketplace published app** (once submitted for listing).
+Category: **Apps for Software Teams**. Bonus prizes: **Best Agents** (Rovo agent and reusable actions), **Best app with MCP** (rovo:mcp tools plus an open-source SKILL.md), **Best Marketplace published app** (submitted for listing: ECOHELP-200506).
 
 ---
 
@@ -62,5 +62,6 @@ Atlassian Forge, Forge LLMs, Rovo (agent, actions, MCP), Jira and Confluence RES
 - **Installation link:** https://developer.atlassian.com/console/install/08511945-20cd-4db8-8031-bace59ac18fe?signature=AYABeKTxq7ff6pLuLkwPCj9Im88AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBj7UhzwM4ZUS5bYhaCb0AcwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNJGk8czTmM9Mb6dlQIBEIA7DIwOsg8fTNt1%2BKVEs32gdK0jt1GlktGYM%2BslO9jvoDtzaxhLmjDDcDd4XQSj8ptymOzQJgrI3%2BB8yzwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHMZJk9oL%2B9BrYfaIziFHcmAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMWWUNkgIENyQwoyYXAgEQgDuIVS9l4iq3xTcc85ITPWQV5KAhiRWfgI198UeTAQ8fC3%2FelAEHeMj7V5lxDwLbDL6JxjKM1klHEf3FXwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdzqOJct2L5UWY0mlNHdIMkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwfnsyiOvbiM5p%2BcwkCARCAO56WCsbBlRKvLWzxX4ZqgNJ4zctblYH2VOKQDBemzkIEDXUR%2FFNtbiR8pjJPFl%2FcUe4sBN4e0alJPtuZAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGrwxsEbNimhzpyeeFXy1oz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLIZ67v3OosbJfCdwZBAQ%2FBgZ8FlHTAnhaRsV2fHLF6ImDuwHGTrTbx4EcuoS5WHn3ZbAbTSxMZYOqwlvKQPf2sdd4%3D&product=jira&product=confluence
   (installs on Jira and Confluence)
 - **Quick start:** install on Jira (and Confluence, to read pages), open any project, choose the **Argus** page, click **Load a demo case**, then **Open the case**.
+- **Marketplace:** submitted for listing as "Argus: AI investigator for Jira". Review ticket: https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-200506 (listing: https://marketplace.atlassian.com/apps/3251941689)
 - **Repository:** https://github.com/gungunjain36/Argus
 - **Demo video:** [link]
